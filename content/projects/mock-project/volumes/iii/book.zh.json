@@ -1,0 +1,41 @@
+{
+  "project": {
+    "title": "Field Notes — 模拟项目",
+    "description": "收录模拟照片的虚构分卷。"
+  },
+  "cover": {
+    "type": "text",
+    "style": "cover",
+    "eyebrow": "虚构摄影研究",
+    "title": "Field Notes",
+    "copy": "模拟内容"
+  },
+  "pages": [
+    {
+      "left": { "type": "blank" },
+      "right": { "type": "photo", "src": "20260323-1.jpg", "alt": "虚构模拟项目照片 1" }
+    },
+    {
+      "left": { "type": "text", "number": "02", "title": "初光", "copy": "关于这张照片的故事。" },
+      "right": { "type": "photo", "src": "20260415-2.jpg", "alt": "虚构模拟项目照片 2" }
+    },
+    {
+      "left": { "type": "text", "number": "04", "title": "经过", "copy": "影像序列中的一段安静间隔。" },
+      "right": { "type": "photo", "src": "20260414-3.jpg", "alt": "虚构模拟项目照片 3" }
+    },
+    {
+      "left": { "type": "text", "number": "06", "title": "其间", "copy": "项目在一张又一张影像之间继续。" },
+      "right": { "type": "photo", "src": "20260413-4.jpg", "alt": "虚构模拟项目照片 4" }
+    },
+    {
+      "left": { "type": "text", "number": "08", "title": "后记", "copy": "留给结语或另一张影像的位置。" },
+      "right": { "type": "photo", "src": "20260412-5.jpg", "alt": "虚构模拟项目照片 5" }
+    }
+  ],
+  "backCover": {
+    "type": "text",
+    "style": "back-cover",
+    "title": "Field Notes",
+    "copy": "虚构模拟项目"
+  }
+}

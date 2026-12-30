@@ -1,0 +1,20 @@
+{
+	"pageTitle": "About",
+	"metaDescription": "About the photographer",
+	"heading": "About",
+	"profile": {
+		"label": "Profile",
+		"paragraphs": [
+			"This is placeholder copy for the About page. Replace it with your own writing; nothing outside content/ needs to change.",
+			"A profile usually opens with who you are and where you work, then explains how you came to photography and what you keep returning to. Two to five paragraphs sit comfortably in this column at any window width.",
+			"Each string in this array becomes its own paragraph. Add or remove entries freely, and keep the Chinese version in about.zh.json in step with this one.",
+			"The details below are short key/value pairs. Three of them fill the row on a wide screen; they stack on a narrow one."
+		]
+	},
+	"details": [
+		{ "key": "Based in", "value": "Fictional City" },
+		{ "key": "Working across", "value": "Photography and writing" },
+		{ "key": "Languages", "value": "English and Chinese" }
+	],
+	"contactLabel": "Contact"
+}

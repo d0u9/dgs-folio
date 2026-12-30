@@ -1,0 +1,80 @@
+# The commands of the site, for https://mise.jdx.dev. `mise tasks` lists them, and `mise run dev --help` explains one.
+# mise installs the tools below by itself, apart from anything else on the computer.
+
+[tools]
+node = "lts"
+pnpm = "12"
+
+[tasks.setup]
+description = "Get everything ready; run it once after cloning the site"
+quiet = true
+run = '''
+#!/bin/sh
+set -eu
+# Only the first time: a fresh copy of the example does not have a name or the address of the framework yet.
+if grep -q '"workspace:' package.json; then
+	if [ "$(git rev-parse --show-toplevel)" != "$(pwd -P)" ]; then
+		echo 'This is the example inside dgs-folio, not a site of its own.' >&2
+		exit 1
+	fi
+	name=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]\{1,\}/-/g; s/^-//; s/-$//')
+	pnpm pkg set "name=$name" 'dependencies.dgs-folio=github:d0u9/dgs-folio#master'
+	sed "s/\"name\": \"example-site\"/\"name\": \"$name\"/" wrangler.jsonc > wrangler.jsonc.new
+	mv wrangler.jsonc.new wrangler.jsonc
+	# The copy belongs to its owner from here on: nothing can be pushed to the framework by mistake.
+	git branch --quiet -M master
+	if git remote get-url origin > /dev/null 2>&1; then git remote remove origin; fi
+fi
+pnpm install
+echo 'Ready. Start the site with: mise run dev'
+'''
+
+[tasks.dev]
+description = "Open the site while you write, with the Editor at /editor/"
+usage = '''
+flag "--host <host>" default="localhost" help="Address to listen on; 0.0.0.0 lets other devices on the network open the site"
+flag "-p --port <port>" default="4321" help="Port to listen on"
+'''
+run = 'pnpm dev --host "$usage_host" --port "$usage_port"'
+raw = true
+
+[tasks.build]
+description = "Build the finished pages, in dist/"
+run = "pnpm build"
+
+[tasks.preview]
+description = "Build the finished pages and open them as they will be published"
+depends = ["build"]
+usage = '''
+flag "--host <host>" default="localhost" help="Address to listen on; 0.0.0.0 lets other devices on the network open the site"
+flag "-p --port <port>" default="4321" help="Port to listen on"
+'''
+run = 'pnpm preview --host "$usage_host" --port "$usage_port"'
+raw = true
+
+[tasks."new:journal"]
+description = "Start a Journal entry"
+usage = 'arg "[time]" help="When, such as 260818-1735; now if left out"'
+run = 'pnpm new:journal ${usage_time:+"$usage_time"}'
+
+[tasks."new:writing"]
+description = "Start an article"
+usage = '''
+arg "<name>" help="Short English name for its address, such as notes-on-printing"
+arg "[time]" help="When, such as 260818-1805; now if left out"
+arg "[layout]" help="classic, or photoessay for a sequence of photographs" default="classic" { choices "classic" "photoessay" }
+'''
+run = 'pnpm new:writing "$usage_name" ${usage_time:+"$usage_time" "$usage_layout"}'
+
+[tasks."wechat:draft"]
+description = "Save an article as a WeChat draft"
+run = "pnpm wechat:draft"
+
+[tasks."content:edit"]
+description = "The Editor alone, without the site"
+hide = true
+run = "pnpm content:edit"
+
+[tasks.update]
+description = "Take the newest framework and build with it"
+run = ["pnpm update dgs-folio", "pnpm build"]

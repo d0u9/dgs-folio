@@ -1,0 +1,118 @@
+{
+  // Edit with `pnpm content:edit`. Array order controls the public gallery sequence.
+  "cover": "20260413-8.jpg",
+  "images": [
+    {
+      "filename": "20260413-8.jpg",
+      "capturedAt": "2026-04-13T14:39:13+08:00",
+      "details": {
+        "en": {
+          "description": "A fictional rural bus stop at dawn.",
+          "location": "Fictional Region"
+        },
+        "zh": {
+          "description": "清晨的虚构乡村车站。",
+          "location": "虚构地区"
+        }
+      }
+    },
+    {
+      "filename": "20260323-1.jpg",
+      "capturedAt": "2026-03-23T15:00:19+08:00",
+      "details": {
+        "en": {
+          "description": "An empty hall prepared as a mock scene.",
+          "location": "Fictional Town"
+        },
+        "zh": {
+          "description": "作为模拟场景布置的空礼堂。",
+          "location": "虚构小镇"
+        }
+      }
+    },
+    {
+      "filename": "20260326-2.jpg",
+      "capturedAt": "2026-03-26T21:27:17+08:00",
+      "details": {
+        "en": {
+          "description": "A fictional footbridge after rain.",
+          "location": "Fictional Valley"
+        },
+        "zh": {
+          "description": "雨后的虚构人行桥。",
+          "location": "虚构山谷"
+        }
+      }
+    },
+    {
+      "filename": "20260401-3.jpg",
+      "capturedAt": "2026-04-01T20:44:36+08:00",
+      "details": {
+        "en": {
+          "description": "A second placeholder view of the bus stop.",
+          "location": "Fictional Region"
+        },
+        "zh": {
+          "description": "模拟车站的另一处视角。",
+          "location": "虚构地区"
+        }
+      }
+    },
+    {
+      "filename": "20260402-4.jpg",
+      "capturedAt": "2026-04-02T20:17:26+08:00",
+      "details": {
+        "en": {
+          "description": "A quiet fictional interior used as placeholder content.",
+          "location": "Fictional Town"
+        },
+        "zh": {
+          "description": "用于占位内容的安静虚构室内场景。",
+          "location": "虚构小镇"
+        }
+      }
+    },
+    {
+      "filename": "20260407-7.jpg",
+      "capturedAt": "2026-04-07T10:36:01+08:00",
+      "details": {
+        "en": {
+          "description": "Blue-hour light over a fictional river.",
+          "location": "Fictional Valley"
+        },
+        "zh": {
+          "description": "虚构河流上的蓝调时刻。",
+          "location": "虚构山谷"
+        }
+      }
+    },
+    {
+      "filename": "20260403-5.jpg",
+      "capturedAt": "2026-04-03T17:39:03+08:00",
+      "details": {
+        "en": {
+          "description": "A mock project image with no real-world location.",
+          "location": "Fictional Region"
+        },
+        "zh": {
+          "description": "没有真实地点的模拟项目图片。",
+          "location": "虚构地区"
+        }
+      }
+    },
+    {
+      "filename": "20260406-6.jpg",
+      "capturedAt": "2026-04-06T17:56:28+08:00",
+      "details": {
+        "en": {
+          "description": "The final placeholder frame in the sequence.",
+          "location": "Fictional Place"
+        },
+        "zh": {
+          "description": "序列中的最后一张占位图片。",
+          "location": "虚构地点"
+        }
+      }
+    }
+  ]
+}

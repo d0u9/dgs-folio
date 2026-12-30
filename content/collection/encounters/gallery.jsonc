@@ -1,0 +1,56 @@
+{
+  // Edit with `pnpm content:edit`. Array order controls the public gallery sequence.
+  "cover": "20260718-4.jpg",
+  "images": [
+    {
+      "src": "20260718-4.jpg",
+      "en": {
+        "description": "Mock portrait beside a concrete wall.",
+        "location": "Fictional Place"
+      },
+      "zh": {
+        "description": "混凝土墙边的模拟人像。",
+        "location": "虚构地点"
+      },
+      "capturedAt": "2026-07-18T14:30:30+10:00"
+    },
+    {
+      "src": "20260612-3.jpg",
+      "en": {
+        "description": "Mock portrait near a ferry shelter.",
+        "location": "Fictional Coast"
+      },
+      "zh": {
+        "description": "渡轮候船亭旁的模拟人像。",
+        "location": "虚构海岸"
+      },
+      "capturedAt": "2026-06-12T16:20:00+10:00"
+    },
+    {
+      "src": "20260503-2.jpg",
+      "en": {
+        "title": "Window Conversation (Mock)",
+        "description": "Two fictional friends in a staged placeholder scene.",
+        "location": "Fictional City"
+      },
+      "zh": {
+        "title": "窗边谈话（模拟）",
+        "description": "两位虚构朋友置身于模拟场景中。",
+        "location": "虚构城市"
+      },
+      "capturedAt": "2026-05-03T11:41:00+10:00"
+    },
+    {
+      "src": "20260419-1.jpg",
+      "en": {
+        "description": "Mock portrait of a cyclist taking a break.",
+        "location": "Fictional Road"
+      },
+      "zh": {
+        "description": "骑行者休息时的模拟人像。",
+        "location": "虚构公路"
+      },
+      "capturedAt": "2026-04-19T08:15:00+10:00"
+    }
+  ]
+}

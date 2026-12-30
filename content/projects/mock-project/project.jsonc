@@ -1,0 +1,34 @@
+{
+  // Copy this whole folder to add a second project; nothing outside content/ needs to change.
+  "title": "Field Notes — Mock Project",
+  "description": {
+    "en": "A fictional photography project used to test the project layout.",
+    "zh": "用于测试项目版式的虚构摄影项目。"
+  },
+  // URL segment: /projects/<urlSlug>/. Without it the directory name is used.
+  "urlSlug": "mock-project",
+  // Label for the site navigation. Without it the nav shows `title`.
+  "navLabel": {
+    "en": "Field Notes",
+    "zh": "田野笔记"
+  },
+  // Position among the projects in the navigation. Lower comes first.
+  "order": 1,
+  // Keeps the project pages building while taking it out of the navigation.
+  "hidden": false,
+  // Default tags for both lists below. Either list can override it with its own tags.
+  "tags": ["mock-project"],
+  // Writing entries carrying one of these tags appear on the project page.
+  "writing": { "tags": ["mock-project"] },
+  // Journal entries carrying one of these tags appear on the project page. `recentEntries`
+  // caps how many are shown; the page always links to the full tag listing.
+  "journal": { "tags": ["mock-project"], "recentEntries": 3 },
+  // The project gallery is gallery.jsonc plus the images in gallery/, beside this file.
+  // Published volumes, in reading order. `slug` is the URL segment and `label` is printed on
+  // the book. A project with no volumes simply omits this.
+  "volumes": [
+    { "slug": "i", "label": "I" },
+    { "slug": "ii", "label": "II" },
+    { "slug": "iii", "label": "III" }
+  ]
+}

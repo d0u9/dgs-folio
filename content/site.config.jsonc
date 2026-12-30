@@ -1,0 +1,115 @@
+{
+  // Increment only when the configuration structure changes incompatibly.
+  "schemaVersion": 1,
+  "site": {
+    "name": "Mock Photography",
+    // The name as printed in the header. Two parts so they can be styled apart; drop the second
+    // for a single-word wordmark. Without this the header shows `name`.
+    "wordmark": ["Mock", "Photography"],
+    // The photographer's own name, used as the author in structured data. Without it the
+    // wordmark's first half stands in.
+    "author": "Mock Photographer",
+    // Canonical origin, used for canonical links, hreflang, Open Graph URLs, and the sitemap.
+    // No trailing slash. Change this when the site moves to its own domain.
+    "url": "https://example.com",
+    "description": "Photographs and writing by a fictional photographer",
+    // IANA timezone used when generating and displaying content dates.
+    "timezone": "Australia/Sydney"
+  },
+  // Visitor measurement. Every supported service is listed below; `enabled: true` plus the account
+  // id turns one on, and everything left `false` is not on the page at all. More than one can run
+  // at once -- Google Analytics and CNZZ side by side is a normal setup. With none enabled the site
+  // loads no third-party script, which is the default.
+  //
+  // `siteId` is the identifier the service gives you. `scriptUrl` is optional everywhere except
+  // "custom": fill it in only when the script lives somewhere other than the default address --
+  // a self-hosted install, or the host a service assigns your account.
+  "analytics": {
+    "providers": [
+      // Google Analytics 4: the measurement id, `G-` and ten characters.
+      { "enabled": false, "provider": "google", "siteId": "" },
+      // Baidu Tongji: the hash after `hm.js?` in the snippet the console gives you.
+      { "enabled": false, "provider": "baidu", "siteId": "" },
+      // Umeng CNZZ: the site id. If your snippet points at another host (s4, s11, s19...), put that
+      // whole address in scriptUrl.
+      { "enabled": false, "provider": "cnzz", "siteId": "", "scriptUrl": "" },
+      // Plausible: the domain registered with the service. scriptUrl for a self-hosted install.
+      { "enabled": false, "provider": "plausible", "siteId": "", "scriptUrl": "" },
+      // Umami: the website id. scriptUrl for a self-hosted install.
+      { "enabled": false, "provider": "umami", "siteId": "", "scriptUrl": "" },
+      // Cloudflare Web Analytics: the beacon token. Leave this off if the zone already injects
+      // the beacon itself, or every visit is counted twice.
+      { "enabled": false, "provider": "cloudflare", "siteId": "" },
+      // Anything else: the full script address, plus whatever attributes it reads off its own tag.
+      { "enabled": false, "provider": "custom", "scriptUrl": "", "attributes": {} }
+    ],
+    // Load the enabled scripts during `astro dev` as well. Only useful for checking that they fire;
+    // leave it off so local browsing is not counted as traffic.
+    "enabledInDev": false
+  },
+  "contact": {
+    "email": "hello@example.com",
+    "contacts": [
+      {
+        "label": "Instagram",
+        "icon": "instagram",
+        // Keep the account configured while hiding it from the public site.
+        "hidden": true,
+        "text": "your-instagram-handle",
+        "href": "https://www.instagram.com/your-instagram-handle"
+      },
+      {
+        "label": "小红书",
+        "icon": "xiaohongshu",
+        "hidden": true,
+        "text": "your-xiaohongshu-handle",
+        "href": "https://www.xiaohongshu.com/user/profile/your-account"
+      }
+    ]
+  },
+  "journal": {
+    // Maximum number of entries shown on the Journal landing page.
+    "recentEntries": 49
+  },
+  "writing": {
+    // Articles record in their language file how the text came to be: original, ai-translated,
+    // self-translated, reposted, or adapted. Each switch below decides whether that kind of text
+    // gets a quiet one-line note beside the date. Turn one off and those articles say nothing;
+    // the metadata stays in the files either way. `original` never carries a note. Removing this
+    // whole block turns every note back on.
+    "showProvenance": {
+      "ai-translated": true,
+      "self-translated": true,
+      "reposted": true,
+      "adapted": true
+    }
+  },
+  "homepage": {
+    // Collection bundle slug used for the homepage feature.
+    "featuredCollection": "encounters"
+  },
+  // Meta descriptions for the section landing pages, used for search results and link previews.
+  // Each one falls back to site.description when left out.
+  "sections": {
+    "home": {
+      "en": "Photographs, projects, and writing by a fictional photographer",
+      "zh": "虚构摄影师的照片、项目与文字"
+    },
+    "journal": {
+      "en": "An ongoing journal by a fictional photographer",
+      "zh": "虚构摄影师的工作日记"
+    },
+    "collection": {
+      "en": "Photographs outside of the project work",
+      "zh": "项目之外的摄影合集"
+    },
+    "writing": {
+      "en": "Poetry, prose, travel writing, and notes",
+      "zh": "虚构摄影师的文章与笔记"
+    },
+    "writingArchive": {
+      "en": "Archived writing",
+      "zh": "归档的文章"
+    }
+  }
+}
