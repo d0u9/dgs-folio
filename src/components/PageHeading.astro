@@ -1,0 +1,33 @@
+---
+interface Props {
+	title: string | number;
+	description?: string;
+	variant?: 'standard' | 'tag' | 'tag-index' | 'journal' | 'stack';
+}
+const { title, description, variant = 'standard' } = Astro.props;
+---
+
+<header class:list={['page-title-block', `page-title-block--${variant}`]}>
+	<h1 class="page-heading">{title}</h1>
+	{description && <p class="page-description">{description}</p>}
+	<slot />
+</header>
+
+<style>
+	.page-title-block { display: grid; grid-template-columns: var(--heading-columns); gap: var(--heading-gap); align-items: baseline; padding-bottom: 1.2rem; border-bottom: 1px solid var(--color-rule); }
+	.page-heading { min-width: 0; margin: 0; font-size: var(--type-page-title); font-weight: 400; line-height: 1.05; overflow-wrap: anywhere; }
+	.page-description { max-width: 34rem; margin: 0; color: var(--color-copy); font-size: var(--type-summary); line-height: 1.65; transform: translateX(var(--column-shift)); }
+	.page-description:lang(zh) { line-height: 1.9; }
+	.page-title-block--tag, .page-title-block--tag-index { grid-template-columns: var(--tag-name-column) var(--tag-content-column); align-items: end; }
+	.page-title-block--tag .page-heading { font-size: var(--type-tag-name); font-weight: 520; }
+	.page-title-block--journal { grid-template-columns: var(--journal-columns); gap: var(--journal-gap); align-items: start; }
+	.page-title-block--journal .page-description { grid-column: 2; margin-top: .15rem; }
+	.page-title-block--stack { display: block; padding-bottom: 1rem; }
+	.page-title-block--stack .page-description { max-width: 30rem; margin-top: .6rem; transform: none; }
+	@media (max-width: 700px) {
+		.page-title-block { grid-template-columns: 1fr; gap: 1.5rem; }
+		.page-description { grid-column: auto; line-height: 1.68; transform: none; }
+		.page-description:lang(zh) { line-height: 1.8; }
+		.page-title-block--journal .page-description { grid-column: auto; }
+	}
+</style>

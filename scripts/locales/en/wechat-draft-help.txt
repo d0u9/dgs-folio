@@ -1,0 +1,16 @@
+Save a Writing article to the WeChat Official Account draft box.
+
+Usage:
+  mise run wechat:draft <bundle-or-markdown-path> --lang <zh|en> [options]
+
+Examples:
+  mise run wechat:draft 260818-notes-on-printing --lang zh
+  mise run wechat:draft content/writing/260818-notes-on-printing --lang zh --dry-run
+  mise run wechat:draft content/writing/260818-notes-on-printing --lang en
+
+Options:
+  --lang <zh|en>       Translation to upload (required)
+  --cover <path>       Override the cover image
+  --author <name>      Override the author (default: WECHAT_AUTHOR, else site.name)
+  --dry-run            Validate and render without contacting WeChat
+  --help               Show this help

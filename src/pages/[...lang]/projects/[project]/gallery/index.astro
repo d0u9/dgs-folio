@@ -1,0 +1,11 @@
+---
+import ProjectGallery from '../../../../../components/ProjectGallery.astro';
+import { getProjectPaths } from '../../../../../lib/projects';
+import { inBothLanguages } from '../../../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages(getProjectPaths);
+
+const { project, lang } = Astro.props;
+---
+
+<ProjectGallery project={project} lang={lang} />

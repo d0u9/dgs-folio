@@ -1,0 +1,121 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import LanguageSwitch from '../components/LanguageSwitch.astro';
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/site.css';
+import '../styles/editorial.css';
+import '../styles/controls.css';
+import type { ImageMetadata } from 'astro';
+import SiteMeta from '../components/SiteMeta.astro';
+import siteConfig from '../lib/site-config';
+import type { PageSchema } from '../lib/structured-data';
+import { navigationProjects, projectHref } from '../lib/projects';
+import { type Language, languagePaths, languagePrefix, textsFor } from '../lib/locale.mjs';
+import manropeLatin from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
+
+interface Props {
+	title?: string;
+	description?: string;
+	current?: 'project' | 'collection' | 'writing' | 'journal' | 'about';
+	lang: Language;
+	noindex?: boolean;
+	/** Photograph to show when the page is shared. Without it there is no preview image. */
+	image?: ImageMetadata;
+	/** What this page stands for, as JSON-LD. Listings and tag indexes deliberately declare nothing. */
+	schema?: PageSchema;
+}
+
+const { title = siteConfig.site.name, description = siteConfig.site.description, current, lang, noindex = false, image, schema } = Astro.props;
+const isChinese = lang === 'zh';
+const t = textsFor(lang);
+const pageTitle = title === siteConfig.site.name ? title : `${title} — ${siteConfig.site.name}`;
+const prefix = languagePrefix(lang);
+// The wordmark is split so the two halves can be styled apart. A one-word name keeps its
+// second half empty, which simply renders nothing.
+const [namePrimary, nameSecondary = ''] = siteConfig.site.wordmark ?? [siteConfig.site.name, ''];
+---
+
+<!doctype html>
+<html lang={lang}>
+	<head>
+		<BaseHead />
+		<link rel="preload" href={manropeLatin} as="font" type="font/woff2" crossorigin />
+		<SiteMeta pageTitle={pageTitle} title={title} description={description} lang={lang} noindex={noindex} image={image} schema={schema} />
+		<title>{pageTitle}</title>
+	</head>
+	<body>
+		<header class="site-header">
+			<nav aria-label={t('nav.main')}>
+				<a class="site-name" href={`${prefix}/`} aria-label={siteConfig.site.name}>
+					<span class="site-name-primary">{namePrimary}</span>
+					{nameSecondary && <span class="site-name-secondary">{nameSecondary}</span>}
+				</a>
+				{/* Only this wrapper collapses on narrow screens; the logo above stays outside it. */}
+				<div class="nav-links" id="site-menu" data-site-menu>
+					{navigationProjects.map((project) => (
+					<a class="project-nav-link" href={projectHref(project, lang)} aria-current={current === 'project' ? 'page' : undefined}>
+						<span class="project-nav-label">{t('section.project')}</span>
+						<span>{project.navLabel[lang]}</span>
+					</a>
+					))}
+					<a href={`${prefix}/collection/`} aria-current={current === 'collection' ? 'page' : undefined}>{t('section.collection')}</a>
+					<a href={`${prefix}/writing/`} aria-current={current === 'writing' ? 'page' : undefined}>{t('nav.writing')}</a>
+					<a href={`${prefix}/journal/`} aria-current={current === 'journal' ? 'page' : undefined}>{t('section.journal')}</a>
+					<a href={`${prefix}/about/`} aria-current={current === 'about' ? 'page' : undefined}>{t('nav.about')}</a>
+				</div>
+			</nav>
+			<div class="header-right">
+				<LanguageSwitch lang={lang} paths={languagePaths(Astro.url.pathname)} />
+				{/* display:none outside the collapse breakpoint, so this has no effect on desktop. */}
+				<button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-menu" data-nav-toggle>
+					<svg class="nav-toggle-icon" viewBox="0 0 22 16" aria-hidden="true"><path d="M0 1h22M0 8h22M0 15h22" stroke="currentColor" stroke-width="1.4" /></svg>
+					<span class="visually-hidden">{t('nav.menu')}</span>
+				</button>
+			</div>
+		</header>
+		<main><slot /></main>
+		<script>
+			// Mobile-only sticky toolbars (Collection, Project gallery, Writing) stick just under
+			// the header; its real height varies with content and viewport (it can wrap), so a
+			// hardcoded rem guess drifts from the truth and leaves those toolbars a gap to slide
+			// through while stuck. Keep the actual number in a custom property instead. This runs
+			// on every page/width, but it only sets an unused variable unless something reads it --
+			// and only mobile-scoped rules do -- so it has no effect on desktop.
+			const header = document.querySelector<HTMLElement>('.site-header');
+			if (header) {
+				const setHeaderHeight = () => {
+					// Rounded up from the raw fractional height (e.g. 88.78125), so anything
+					// subtracting it from the viewport takes at least the whole header and cannot
+					// overflow by the remainder. Sticky offsets want the opposite -- see the -1px
+					// where the toolbars use this, which keeps them tucked under the header rather
+					// than a fraction of a pixel below it.
+					document.documentElement.style.setProperty('--site-header-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+				};
+				setHeaderHeight();
+				new ResizeObserver(setHeaderHeight).observe(header);
+			}
+		</script>
+		<script>
+			// Inert on desktop: the toggle is display:none there, so it is never clicked and the
+			// menu it points at is always visible regardless of the attribute this sets.
+			document.querySelectorAll<HTMLButtonElement>('[data-nav-toggle]').forEach((toggle) => {
+				const menu = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+				if (!menu) return;
+				const close = () => { toggle.setAttribute('aria-expanded', 'false'); menu.removeAttribute('data-open'); };
+				toggle.addEventListener('click', () => {
+					const open = toggle.getAttribute('aria-expanded') === 'true';
+					toggle.setAttribute('aria-expanded', String(!open));
+					menu.toggleAttribute('data-open', !open);
+				});
+				document.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+				document.addEventListener('click', (event) => {
+					if (toggle.getAttribute('aria-expanded') !== 'true') return;
+					if (event.target instanceof Node && (toggle.contains(event.target) || menu.contains(event.target))) return;
+					close();
+				});
+				menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', close));
+			});
+		</script>
+	</body>
+</html>

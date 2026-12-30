@@ -1,0 +1,10 @@
+---
+import CollectionView from '../../../../components/CollectionView.astro';
+import { getCollection } from 'astro:content';
+import { getCollectionRoutes } from '../../../../lib/collection';
+import { inBothLanguages } from '../../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages(async () => getCollectionRoutes(await getCollection('collection')));
+const { entry, lang } = Astro.props;
+---
+<CollectionView entry={entry} lang={lang} />

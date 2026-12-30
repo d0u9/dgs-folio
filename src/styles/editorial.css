@@ -1,0 +1,26 @@
+/* Opt in at the page boundary; these scales must never change inherited essay-block metrics. */
+.editorial-page {
+	--type-page-title: var(--page-title-desktop);
+	--type-entry-title: var(--entry-title-desktop);
+	--type-tag-name: var(--tag-name-desktop);
+	--type-summary: var(--summary-size);
+	--type-meta: var(--meta-desktop);
+}
+.editorial-page:lang(zh) {
+	--type-page-title: var(--page-title-desktop-zh);
+	--type-entry-title: var(--entry-title-desktop-zh);
+	--type-tag-name: var(--entry-title-desktop-zh);
+}
+@media (max-width: 700px) {
+	.editorial-page {
+		--type-page-title: var(--page-title-mobile);
+		--type-entry-title: var(--entry-title-mobile);
+		--type-tag-name: var(--entry-title-mobile);
+		--type-meta: var(--meta-mobile);
+	}
+	.editorial-page:lang(zh) {
+		--type-page-title: var(--page-title-mobile-zh);
+		--type-entry-title: var(--entry-title-mobile-zh);
+		--type-tag-name: var(--entry-title-mobile-zh);
+	}
+}

@@ -1,0 +1,7 @@
+# Makes the site a project of its own, also inside another one. pnpm 9 refuses this file without `packages`.
+packages:
+  - .
+# The two packages that need their install script.
+allowBuilds:
+  esbuild: true
+  sharp: true

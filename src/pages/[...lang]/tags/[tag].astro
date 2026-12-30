@@ -1,0 +1,11 @@
+---
+import TagView from '../../../components/TagView.astro';
+import { getTagRoutes } from '../../../lib/tags';
+import { inBothLanguages } from '../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages(() => getTagRoutes('all'));
+
+const { tag, writingEntries, journalEntries, lang } = Astro.props;
+---
+
+<TagView tag={tag} writingEntries={writingEntries} journalEntries={journalEntries} lang={lang} />

@@ -1,0 +1,40 @@
+{
+  "page": {
+    "title": "Reusable block style guide",
+    "eyebrow": "Writing reference",
+    "intro": "Public-domain excerpts set with the same shared styles used by published Writing pages. On desktop, both languages appear side by side; on mobile, use the language switch above."
+  },
+  "sample": {
+    "language": "English",
+    "title": "Light, Walking, and the Recorded Image",
+    "lead": "The little work now presented to the Public is the first attempt to publish a series of plates or pictures wholly executed by the new art of Photogenic Drawing.\n\nThey have been formed or depicted by optical and chemical means alone, and without the aid of any one acquainted with the art of drawing.",
+    "epigraph": "They are impressed by Nature’s hand.\n— William Henry Fox Talbot, The Pencil of Nature (1844)",
+    "body1": "I wish to speak a word for Nature, for absolute Freedom and Wildness, as contrasted with a freedom and culture merely civil—to regard man as an inhabitant, or a part and parcel of Nature, rather than a member of society.",
+    "center": "A centered pause in the flow of the essay.",
+    "body2": "In my afternoon walk I would fain forget all my morning occupations and my obligations to society. But it sometimes happens that I cannot easily shake off the village.",
+    "poem": "A Bird came down the Walk—\nHe did not know I saw—\nHe bit an Angleworm in halves\nAnd ate the fellow, raw,\n\nAnd then he drank a Dew\nFrom a convenient Grass—\nAnd then hopped sidewise to the Wall\nTo let a Beetle pass—",
+    "aside": "Source context — Walking was first delivered as a lecture and published in 1862. The Pencil of Nature, issued in 1844–46, was the first commercially published book illustrated with photographs.",
+    "caption": "Sample photograph from this site\nShown here to test the imgcap treatment",
+    "captionList": [
+      "A caption list keeps the caption type and only adds an indent",
+      "A second item stays aligned with the first"
+    ],
+    "compnote": "— Public-domain excerpts: Thoreau (1862), Talbot (1844), and Dickinson (1891)",
+    "sources": [
+      [
+        "Henry David Thoreau, Walking",
+        "https://www.gutenberg.org/files/1022/1022-h/1022-h.htm"
+      ],
+      [
+        "William Henry Fox Talbot, The Pencil of Nature",
+        "https://www.gutenberg.org/files/33447/33447-h/33447-h.html"
+      ],
+      [
+        "Emily Dickinson, A Bird came down the Walk",
+        "https://en.wikisource.org/wiki/Poems_(Dickinson)/A_Bird_came_down_the_Walk"
+      ]
+    ],
+    "photograph": "A shaft of light in a dim room",
+    "sourcesLabel": "Source texts"
+  }
+}

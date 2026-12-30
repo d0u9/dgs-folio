@@ -1,0 +1,53 @@
+---
+import { tagIndexHref } from '../lib/tags';
+import { type Language, textsFor } from '../lib/locale.mjs';
+import SectionHeading from './SectionHeading.astro';
+import WritingList from './WritingList.astro';
+import type { CollectionEntry } from 'astro:content';
+import EditorialPage from '../layouts/EditorialPage.astro';
+import JournalStream from './JournalStream.astro';
+
+interface Props {
+	tag: string;
+	writingEntries: CollectionEntry<'writing'>[];
+	journalEntries: CollectionEntry<'journal'>[];
+	lang: Language;
+}
+
+const { tag, writingEntries, journalEntries, lang } = Astro.props;
+const t = textsFor(lang);
+const total = writingEntries.length + journalEntries.length;
+---
+
+<EditorialPage
+	title={`#${tag}`}
+	description={t('tag.description', { tag })}
+	lang={lang}
+	navigation={{ label: t('nav.tags'), links: [{ href: tagIndexHref('all', lang), label: t('back.allTags') }] }}
+	heading={{ title: `#${tag}`, variant: 'tag', description: t('tag.summary', {
+		items: t('count.items', { count: total }),
+		writings: t('count.writings', { count: writingEntries.length }),
+		journal: t('count.journalEntries', { count: journalEntries.length }),
+	}) }}
+	listing
+>
+
+	{writingEntries.length > 0 && (
+		<section class="content-section">
+			<SectionHeading>{t('section.writings')}</SectionHeading>
+			<WritingList entries={writingEntries} lang={lang} headingLevel="h3" />
+		</section>
+	)}
+
+	{journalEntries.length > 0 && (
+		<section class="content-section">
+			<SectionHeading>{t('section.journal')}</SectionHeading>
+			<JournalStream entries={journalEntries} lang={lang} />
+		</section>
+	)}
+</EditorialPage>
+
+<style>
+	.content-section { margin-top: clamp(3rem, 7vh, 5rem); }
+	@media (max-width: 700px) { .content-section { margin-top: 2.75rem; } }
+</style>

@@ -1,0 +1,226 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import PhotoCaption from './PhotoCaption.astro';
+import Photo from './Photo.astro';
+import { collectionHref, getCollectionGallery, getCollectionTranslation, getPhotoSlug } from '../lib/collection';
+import PhotoWarmup from './PhotoWarmup.astro';
+import GalleryToolbar from './GalleryToolbar.astro';
+import PhotoCounter from './PhotoCounter.astro';
+import PhotoZones from './PhotoZones.astro';
+import { fullPhotoSizes } from '../lib/images';
+import { type Language, languagePrefix, textsFor } from '../lib/locale.mjs';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	entry: CollectionEntry<'collection'>;
+	lang: Language;
+	/** Index of the photograph to show. Without it the page is the thumbnail index. */
+	photoIndex?: number;
+}
+
+const { entry, lang, photoIndex } = Astro.props;
+const prefix = languagePrefix(lang);
+const t = textsFor(lang);
+const { title, description } = getCollectionTranslation(entry, lang);
+const gallery = getCollectionGallery(entry);
+const indexHref = collectionHref(entry, lang);
+const photoHref = (index: number) => `${indexHref}${getPhotoSlug(gallery.filenames[index])}/`;
+
+const single = photoIndex !== undefined;
+const caption = single ? gallery.captions[photoIndex] : undefined;
+const captionText = caption?.[lang];
+const count = gallery.images.length;
+const photoLabel = t('photo.numbered', { title, number: (photoIndex ?? 0) + 1 });
+// "Encounters, photograph 3" says where a photograph sits, not what is in it. Where the gallery
+// configuration describes the frame, that description is the better alt.
+const altFor = (index: number) =>
+	gallery.captions[index]?.[lang]?.description
+	|| t('photo.numbered', { title, number: index + 1 });
+---
+
+<SiteLayout
+	title={single ? `${captionText?.title || photoLabel}` : title}
+	description={single ? (captionText?.description || description) : description}
+	current="collection"
+	lang={lang}
+	image={single ? gallery.images[photoIndex] : gallery.cover}
+	schema={single ? { type: 'photograph', caption: captionText?.description, location: captionText?.location, capturedAt: caption?.capturedAt } : undefined}
+>
+	<PhotoWarmup images={gallery.images} photoIndex={photoIndex} />
+	<div class="collection-page" data-collection-page>
+		<aside class="collection-info">
+			<div class="collection-top">
+				<div class="info-copy">
+					<p class="eyebrow">{t('section.collection')}</p>
+					<h1>{title}</h1>
+					<p class="description">{description}</p>
+					<p class="count">{t('count.photographs', { count: String(count).padStart(2, '0') })}</p>
+				</div>
+			</div>
+			<div class="collection-footer">
+				{single && (captionText?.title || captionText?.description || captionText?.location || caption?.capturedAt) && (
+					<PhotoCaption title={captionText?.title} capturedAt={caption?.capturedAt} description={captionText?.description} location={captionText?.location} lang={lang} />
+				)}
+				{!single && <div class="photo-caption" data-hover-caption aria-live="polite" hidden></div>}
+			</div>
+		</aside>
+
+		<div class="visual-panel">
+			<GalleryToolbar lang={lang} label={t('collection.view')} back={{ href: `${prefix}/collection/`, label: t('back.collections') }} photoIndex={photoIndex} count={count} photoHref={photoHref} indexHref={indexHref} />
+
+			{single ? (
+				<section class="gallery-view" aria-label={t('collection.single')} data-swipe>
+					<figure class="slide">
+						<Photo src={gallery.images[photoIndex]} size="full" sizes={fullPhotoSizes} alt={altFor(photoIndex)} loading="eager" fetchpriority="high" />
+					</figure>
+					<PhotoZones class="gallery-zone" photoIndex={photoIndex} count={count} photoHref={photoHref} previousLabel={t('photo.previous')} nextLabel={t('photo.next')} />
+					<PhotoCounter class="gallery-meta" photoIndex={photoIndex} count={count} />
+				</section>
+			) : (
+				<section class="index-view" data-index-view>
+					<div class="photograph-grid">
+						{gallery.images.map((image, index) => {
+							const photoCaption = gallery.captions[index];
+							const text = photoCaption?.[lang];
+							return (
+								<figure>
+									<a class="grid-image" href={photoHref(index)}>
+										<Photo src={image} size="thumbnail" sizes="(max-width: 700px) 100vw, (max-width: 900px) 45vw, 28vw" alt={altFor(index)} loading={index < 3 ? 'eager' : 'lazy'} decoding="async" />
+									</a>
+									<template><PhotoCaption title={text?.title} capturedAt={photoCaption?.capturedAt} description={text?.description} location={text?.location} lang={lang} /></template>
+								</figure>
+							);
+						})}
+					</div>
+				</section>
+			)}
+		</div>
+	</div>
+
+	<script>
+		import { bindGalleryLinks } from '../lib/gallery-navigation.mjs';
+
+		// Hovering a thumbnail previews its caption in the sidebar.
+		const hoverCaption = document.querySelector<HTMLElement>('[data-hover-caption]');
+		if (hoverCaption) {
+			// Each thumbnail carries its caption beside it, as the page of the photograph shows it. The
+			// script that comes with a date stays behind: the preview keeps the date as it was built.
+			const show = (link: HTMLElement) => {
+				const parts = link.parentElement?.querySelector('template')?.content.querySelectorAll('.photo-caption > :not(script)') ?? [];
+				hoverCaption.replaceChildren(...[...parts].map((part) => part.cloneNode(true)));
+				hoverCaption.hidden = !hoverCaption.childElementCount;
+			};
+			const clear = () => { hoverCaption.replaceChildren(); hoverCaption.hidden = true; };
+			document.querySelectorAll<HTMLElement>('.grid-image').forEach((link) => {
+				link.addEventListener('mouseenter', () => show(link));
+				link.addEventListener('focus', () => show(link));
+				link.addEventListener('mouseleave', clear);
+				link.addEventListener('blur', clear);
+			});
+		}
+
+		// The index scrolls inside its own panel rather than the page.
+		const indexView = document.querySelector<HTMLElement>('[data-index-view]');
+		indexView?.addEventListener('wheel', (event) => {
+			if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+			if (indexView.scrollHeight <= indexView.clientHeight) return;
+			const before = indexView.scrollTop;
+			indexView.scrollTop += event.deltaY;
+			if (indexView.scrollTop !== before) event.preventDefault();
+		}, { passive: false });
+
+		bindGalleryLinks({
+			root: document.querySelector('[data-collection-page]'),
+			escape: '.view-switch a:not(.is-active)',
+		});
+	</script>
+</SiteLayout>
+
+<style>
+	:global(body:has(.collection-page)) { height: 100svh; overflow: hidden; }
+	.collection-page { display: grid; grid-template-columns: clamp(18rem, 26vw, 25rem) minmax(0, 1fr); height: 100%; min-height: 0; overflow: hidden; border-top: 1px solid var(--color-rule-soft); }
+	.collection-info { --info-padding: clamp(1.5rem, 3vw, 3rem); position: relative; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; height: 100%; padding: var(--info-padding); overflow: hidden; border-right: 1px solid var(--color-rule-soft); background: var(--color-surface); }
+	.collection-top { display: grid; flex: 1 1 auto; gap: clamp(2rem, 5vh, 4rem); min-height: 0; overflow-y: auto; }
+	.info-copy { margin-block: 0; }
+	.collection-info .eyebrow, .collection-info .count { margin: 0; color: var(--color-meta); font-size: var(--type-meta); letter-spacing: .06em; text-transform: uppercase; }
+	.collection-info h1 { max-width: 100%; margin: 1rem 0 1.25rem; font-size: clamp(1.8rem, 3vw, 3.25rem); font-weight: 500; letter-spacing: 0; line-height: .98; overflow-wrap: anywhere; }
+	.collection-info .description { max-width: 28rem; margin: 0; color: var(--color-strong); font-size: var(--type-summary); line-height: 1.6; overflow-wrap: anywhere; }
+	.collection-info .count { margin-top: 2rem; }
+	.collection-footer { position: absolute; z-index: 2; right: var(--info-padding); bottom: var(--info-padding); left: var(--info-padding); display: grid; gap: .85rem; min-width: 0; max-height: calc(100% - 2 * var(--info-padding)); padding-top: .75rem; overflow-y: auto; background: var(--color-surface); }
+	.visual-panel { display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden; }
+	.index-view { flex: 1 1 auto; height: auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; }
+	.photograph-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 3.5rem); padding: 1.25rem clamp(2rem, 5vw, 5rem) clamp(2rem, 5vw, 5rem); }
+	figure { margin: 0; }
+	.grid-image { position: relative; display: block; width: 100%; aspect-ratio: 5 / 4; overflow: hidden; background: transparent; cursor: zoom-in; }
+	.grid-image img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+	.gallery-view { position: relative; flex: 1 1 auto; height: auto; min-height: 32rem; background: var(--color-surface); overflow: hidden; touch-action: pan-y; }
+	
+	.slide { position: absolute; inset: 0; margin: 0; --gallery-padding-top: clamp(1.5rem, 3vh, 2.5rem); --gallery-padding-bottom: clamp(3rem, 7vh, 5rem); display: grid; place-items: center; padding: var(--gallery-padding-top) clamp(3rem, 8vw, 8rem) var(--gallery-padding-bottom); }
+	.slide img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 3.6rem - 4.25rem - var(--gallery-padding-top) - var(--gallery-padding-bottom)); object-fit: contain; }
+	/* Hidden outside the mobile breakpoint, so this has no effect on desktop -- there, the cursor
+	   change as the pointer crosses each tap zone is hint enough. */
+	.gallery-meta { position: absolute; z-index: 3; right: 1.6rem; bottom: 1.2rem; margin: 0; color: var(--color-link-muted); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+	/* display:none outside the mobile breakpoint, so this has no effect on desktop -- there, the
+	   count stays where it already was, below the photo in .gallery-view. */
+	@media (min-width: 651px) {
+		.gallery-toolbar { position: static; z-index: auto; display: flex; flex: 0 0 auto; justify-content: center; align-items: stretch; min-height: 4.25rem; padding: 1.25rem 1.25rem 0; background: var(--color-surface); }
+		.page-toolbar-back { display: none; }
+	}
+	@media (max-width: 900px) {
+		.collection-page { grid-template-columns: 16rem minmax(0, 1fr); }
+		.photograph-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	}
+	@media (max-width: 650px) {
+		.gallery-zone { --photo-zone-hint: block; --photo-zone-inset: 1.5rem; }
+		:global(body:has(.collection-page)) { height: auto; min-height: 100svh; overflow: visible; }
+		/* border-top: on desktop it separates the header from the sidebar-and-photo layout, but here
+		   the sticky toolbar sits directly under the header, so it only ever shows as a hairline
+		   between the two while scrolled to the top. .collection-top carries the one divider that
+		   still earns its place. min-height uses the measured header rather than desktop's 3.6rem,
+		   which is shorter than the real one here and left the page overflowing by that difference
+		   -- enough for a scrollbar on a page with nothing to scroll. */
+		.collection-page { display: flex; flex-direction: column; height: auto; min-height: calc(100svh - var(--site-header-height, 3.6rem)); overflow: visible; border-top: 0; }
+		/* The photo is what the page is about; put it first, its own caption right after it, and
+		   let the collection's own title and description -- true of every photo here -- trail at
+		   the very bottom. .collection-info dissolves so its two children (the intro and the
+		   caption box) can be ordered independently among the page's other top-level sections,
+		   instead of moving as one fixed block; this only changes the mobile flex context, so
+		   desktop's own sidebar layout for these same elements is untouched. */
+		.collection-info { display: contents; }
+		.collection-page .visual-panel { order: -1; }
+		.collection-page .collection-footer { order: 0; }
+		.collection-page .collection-top { order: 1; }
+		.collection-top { --info-padding: 1.1rem; padding: 2rem var(--info-padding) 1.25rem; border-top: 1px solid var(--color-rule-soft); gap: 3rem; }
+		.info-copy { margin-block: 0; }
+		.collection-footer { --info-padding: 1.1rem; position: static; padding: .25rem 1.1rem 1.5rem; gap: 1rem; max-height: none; overflow: visible; }
+		.photo-caption { font-size: .85rem; }
+		.visual-panel { height: auto; overflow: visible; }
+		.index-view { height: auto; overflow: visible; }
+		/* The grid used to be the last thing on the page and needed room to breathe under it; the
+		   collection's own intro now follows it, so leave only enough to balance the divider. */
+		.photograph-grid { grid-template-columns: 1fr; padding: 1.5rem 1.1rem 2rem; }
+		/* The index shows no photo information: its caption box exists only to preview a thumbnail
+		   on hover, which touch has no way to trigger, so here it is dead space stacked between the
+		   last thumbnail and the intro. */
+		.collection-page:has(.index-view) .collection-footer { display: none; }
+		.grid-image { aspect-ratio: 5 / 4; }
+		/* Desktop fills the whole visual panel and centres the photo in it, which is fine when
+		   the panel is roughly photo-shaped; on a narrow, tall screen that leaves a landscape
+		   photo swimming in blank space above and below it, so let the panel size to the photo
+		   instead of the other way around. */
+		.gallery-view { height: auto; min-height: 0; }
+		.slide { position: static; --gallery-padding-top: .75rem; --gallery-padding-bottom: .75rem; padding: var(--gallery-padding-top) 1rem var(--gallery-padding-bottom); }
+		.slide img { max-height: calc(100svh - 6.5rem - 4.25rem - var(--gallery-padding-top) - var(--gallery-padding-bottom)); }
+		/* The count moves up into the toolbar, which costs no vertical space of its own -- the strip
+		   of padding it used to occupy under the photo can then go, letting the caption sit directly
+		   under the image instead of after a gap. */
+		.gallery-meta { display: none; }
+		.gallery-toolbar-count { display: block; }
+		/* A faint chevron at each edge of the photo, hinting that it can be swiped (or tapped) to
+		   the previous/next one -- there is no hover on touch to reveal the zones otherwise. The
+		   glow keeps the mark legible where it falls on a dark photo. Matches the Project gallery. */
+		/* The zones span the panel edge to edge, but the photo inside it is inset by .slide's 1rem
+		   of side padding -- so add that on, to sit the same .5rem inside the photo's own edge as
+		   the Project gallery does. */
+	}
+</style>

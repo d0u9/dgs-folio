@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 128 128">
+	<g stroke="#202020" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+		<rect x="20" y="28" width="88" height="72" rx="8"/>
+		<circle cx="46" cy="52" r="8"/>
+		<path d="M20 88l28-22 18 14 20-24 22 24"/>
+	</g>
+	<style>
+		@media (prefers-color-scheme: dark) {
+			g { stroke: #f2f2f2; }
+		}
+	</style>
+</svg>

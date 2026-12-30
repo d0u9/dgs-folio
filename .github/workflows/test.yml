@@ -1,0 +1,29 @@
+# Everything a push to `master` has to pass, since every site receives it with its next update.
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        command: ['test', 'build:example', 'test:site']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      # The major version that writes pnpm-lock.yaml, and what the owner of a site uses.
+      - run: npm install --global pnpm@12 @jdxcode/mise
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm ${{ matrix.command }}

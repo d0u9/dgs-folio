@@ -1,0 +1,11 @@
+---
+import JournalTagPage from '../../../../components/JournalTagPage.astro';
+import { getTagRoutes } from '../../../../lib/tags';
+import { inBothLanguages } from '../../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages(() => getTagRoutes('journal'));
+
+const { tag, journalEntries, lang } = Astro.props;
+---
+
+<JournalTagPage tag={tag} entries={journalEntries} lang={lang} />

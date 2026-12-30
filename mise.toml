@@ -1,0 +1,40 @@
+# Optional shortcuts for the commands in package.json, for https://mise.jdx.dev. `mise tasks` lists them and
+# `mise run dev:site --help` explains one.
+
+[tools]
+node = "lts"
+pnpm = "12"
+
+[tasks.setup]
+description = "Install what the framework needs, and what the site in site/ needs if there is one"
+run = "pnpm install && if [ -d site ]; then pnpm --dir site install; fi"
+
+[tasks."dev:site"]
+description = "Serve your own site in site/ with this framework"
+usage = '''
+flag "--host <host>" default="localhost" help="Address to listen on; 0.0.0.0 lets other devices on the network open the site"
+flag "-p --port <port>" default="4321" help="Port to listen on"
+'''
+run = 'pnpm dev:site --host "$usage_host" --port "$usage_port"'
+raw = true
+
+[tasks."dev:example"]
+description = "Serve the example site with this framework"
+usage = '''
+flag "--host <host>" default="localhost" help="Address to listen on; 0.0.0.0 lets other devices on the network open the site"
+flag "-p --port <port>" default="4321" help="Port to listen on"
+'''
+run = 'pnpm dev:example --host "$usage_host" --port "$usage_port"'
+raw = true
+
+[tasks."build:example"]
+description = "Build the example site"
+run = "pnpm build:example"
+
+[tasks.test]
+description = "Run the tests that need no network"
+run = "pnpm test"
+
+[tasks."test:site"]
+description = "Create, build and develop a site as the README says; needs the network"
+run = "pnpm test:site"

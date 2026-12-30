@@ -1,0 +1,39 @@
+---
+import EditorialPage from '../../layouts/EditorialPage.astro';
+import { languagePrefix, textsFor } from '../../lib/locale.mjs';
+import { inBothLanguages } from '../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages();
+
+const { lang } = Astro.props;
+const prefix = languagePrefix(lang);
+const t = textsFor(lang);
+// A host can answer every unknown address with the English page, so each one also speaks to a reader
+// of the other language.
+const other = lang === 'zh' ? 'en' : 'zh';
+---
+
+<EditorialPage
+	class="not-found"
+	title={t('notFound.title')}
+	description={t('notFound.description')}
+	lang={lang}
+	noindex
+	heading={{ title: t('notFound.title'), description: t('notFound.description'), variant: 'stack' }}
+>
+	<p class="links">
+		<a href={`${prefix}/`}>{t('volume.home')}</a><span aria-hidden="true">·</span>
+		<a href={`${prefix}/collection/`}>{t('section.collection')}</a><span aria-hidden="true">·</span>
+		<a href={`${prefix}/writing/`}>{t('nav.writing')}</a><span aria-hidden="true">·</span>
+		<a href={`${prefix}/journal/`}>{t('section.journal')}</a>
+	</p>
+	<p lang={other}>{textsFor(other)('notFound.description')} <a href={`${languagePrefix(other)}/`}>{textsFor(other)('volume.home')}</a></p>
+</EditorialPage>
+
+<style>
+	.not-found { max-width: 34rem; }
+	p { margin: 1rem 0 0; color: var(--color-copy); font-size: var(--type-summary); line-height: 1.6; }
+	.links { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; font-size: .8rem; }
+	a { text-decoration: underline; text-underline-offset: .3em; }
+	.links span { color: var(--color-ghost); }
+</style>

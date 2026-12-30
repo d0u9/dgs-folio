@@ -1,0 +1,180 @@
+---
+import { getCollection } from 'astro:content';
+import { getJournalTranslation, journalHref, sortJournalEntries } from '../lib/journal';
+import { getWritingTranslation, isListed, sortWriting, writingHref } from '../lib/writing';
+import { projectHref, type Project } from '../lib/projects';
+import LocalizedDate from './LocalizedDate.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import Photo from './Photo.astro';
+import { tagHref } from '../lib/tags';
+import { type Language, textsFor } from '../lib/locale.mjs';
+
+interface Props {
+	project: Project;
+	lang: Language;
+}
+
+const { project: config, lang } = Astro.props;
+const t = textsFor(lang);
+const project = {
+	title: config.title,
+	description: config.description[lang],
+};
+const hasTag = (tags: string[], entryTags: string[] = []) => tags.some((tag) => entryTags.includes(tag));
+const writingEntries = (await getCollection('writing', isListed))
+	.filter((entry) => hasTag(config.writingTags, entry.data.tags))
+	.sort(sortWriting);
+const journalEntries = (await getCollection('journal'))
+	.filter((entry) => hasTag(config.journalTags, entry.data.tags))
+	.sort(sortJournalEntries)
+	.slice(0, config.journalEntries);
+const galleryCover = config.galleryCover;
+---
+
+<SiteLayout title={project.title} description={project.description} current="project" lang={lang} image={galleryCover}>
+		<div class="project-main editorial-page">
+			<section class="project-intro" aria-labelledby="project-title">
+				<p class="status">{t('section.project')}</p>
+				<h1 id="project-title" class="page-heading">{project.title}</h1>
+				<p class="description">{project.description}</p>
+			</section>
+
+			<div class="editorial-grid">
+				<section class="essay-list" aria-labelledby="project-writing-title">
+					<header class="section-header">
+						<h2 id="project-writing-title">{t('project.writing')}</h2>
+					</header>
+					{writingEntries.length === 0 ? (
+						<p class="empty">{t('project.noWriting')}</p>
+					) : writingEntries.map((entry) => {
+						const translation = getWritingTranslation(entry, lang).frontmatter;
+						return (
+						<article>
+							<a class="entry-link" href={writingHref(entry, lang)}>
+								<LocalizedDate value={entry.data.date} lang={lang} mode="date-time" />
+								<h2>{translation.title}</h2>
+								<p class="essay-description">{translation.description}</p>
+								<span class="content-link">{t('project.readWriting')}</span>
+							</a>
+						</article>
+						);
+					})}
+				</section>
+
+				<section class="journal-list" aria-labelledby="project-journal-title">
+					<a class="gallery-entry" href={`${projectHref(config, lang)}gallery/`} aria-label={t('project.viewGallery')}>
+						<span class="gallery-cover">
+							<Photo src={galleryCover} size="inline" sizes="(max-width: 900px) 92vw, 640px" alt={galleryCover.details?.[lang]?.description ?? ''} />
+							<span class="gallery-callout"><strong>{t('project.gallery')}</strong><span>{t('project.openGallery')}</span></span>
+						</span>
+					</a>
+					<div>
+						<header class="section-header journal-header">
+							<h2 id="project-journal-title">{t('project.journal')}</h2>
+						</header>
+						{journalEntries.length === 0 ? (
+							<p class="empty">{t('project.noJournal')}</p>
+						) : journalEntries.map((entry) => {
+							const { Content: Body, title } = getJournalTranslation(entry, lang);
+							return (
+								<article class:list={{ 'without-title': !title }}>
+									<LocalizedDate value={entry.data.date} lang={lang} mode="date-time" />
+									{title && <a href={journalHref(entry, lang)}><h2>{title}</h2></a>}
+									<div class="journal-body"><Body /></div>
+									<a class="content-link" href={journalHref(entry, lang)}>{t('project.readJournal')}</a>
+								</article>
+							);
+						})}
+						{journalEntries.length > 0 && config.journalTags[0] && <a class="journal-all" href={tagHref('journal', config.journalTags[0], lang)}>{t('project.allJournal')}</a>}
+					</div>
+				</section>
+			</div>
+		</div>
+</SiteLayout>
+
+<style>
+	.project-main { width: 100%; max-width: var(--page-max); margin-inline: auto; padding: var(--page-title-top) var(--page-gutter) clamp(6rem, 12vh, 10rem); }
+	.project-intro { margin-bottom: clamp(1.5rem, 3vh, 2.25rem); padding-bottom: .6rem; border-bottom: 1px solid var(--color-rule-soft); }
+	.status { margin: 0 0 1rem; color: var(--color-meta); font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; }
+	.description { max-width: 34rem; margin: 1rem 0 0; color: var(--color-copy); font-size: .88rem; line-height: 1.5; }
+	.editorial-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr); gap: clamp(2rem, 3.5vw, 4rem); align-items: start; }
+	.essay-list, .journal-list { min-width: 0; }
+	.journal-list { border-top: 0; padding-top: 0; }
+	.section-header { display: grid; grid-template-columns: minmax(8.5rem, max-content) minmax(0, 1fr); gap: clamp(1.1rem, 2vw, 2rem); align-items: baseline; min-height: 0; margin-top: clamp(1.1rem, 2.2vh, 1.8rem); padding: 1.05rem .75rem .5rem; border-bottom: 1px solid var(--color-rule-soft); }
+	/* These are compact uppercase section labels rather than editorial titles. Keep their
+	   tracking independent from the site-wide heading rule, which intentionally sets titles to 0. */
+	.section-header h2 { margin: 0; color: var(--color-strong); font-size: .8rem; font-weight: 600; letter-spacing: .12em !important; line-height: 1; text-transform: uppercase; }
+	.journal-header { margin-top: clamp(1.45rem, 2.6vh, 2.15rem); }
+	.essay-list article, .journal-list article { --item-background: var(--color-surface); padding: .6rem .75rem .75rem; border-bottom: 1px solid var(--color-rule); }
+	:global(html[lang^='en']) .essay-list article,
+	:global(html[lang^='en']) .journal-list article { letter-spacing: .021em; }
+	:global(html[lang^='zh']) .essay-list article,
+	:global(html[lang^='zh']) .journal-list article { letter-spacing: .04em; }
+	.entry-link { display: block; }
+	.essay-list article { padding: 0 !important; }
+	.essay-list .entry-link { padding: .6rem .75rem .75rem; }
+	.entry-link h2 { transition: color var(--duration-fast) ease; }
+	time { color: var(--color-meta); font-size: .68rem; letter-spacing: inherit; }
+	h2 { margin: .45rem 0; font-size: .95rem; font-weight: 600; line-height: 1.25; }
+	:global(html[lang^='en']) article h2 { letter-spacing: .021em !important; }
+	:global(html[lang^='zh']) article h2 { letter-spacing: .04em !important; }
+	.essay-description { display: -webkit-box; max-width: 100%; margin: 0; overflow: hidden; color: var(--color-strong); font-size: .82rem; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+	.journal-body { display: -webkit-box; overflow: hidden; color: var(--color-strong); font-size: .8rem; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+	.journal-list article.without-title .journal-body { margin-top: .55rem; }
+	.journal-body :global(p) { margin: 0 0 .75em; }
+	.content-link { display: inline-block; margin-top: .65rem; color: var(--color-link-muted); font-size: .7rem; }
+	.journal-all { display: block; padding-top: .8rem; color: var(--color-link-muted); font-size: .7rem; }
+	.gallery-entry { display: block; font-size: .72rem; font-weight: 500; }
+	.gallery-cover { position: relative; display: block; width: 100%; aspect-ratio: 5 / 4; overflow: hidden; border: 1px solid var(--color-rule); border-radius: var(--radius-small); background: var(--color-surface); box-shadow: var(--shadow-card); transition: box-shadow var(--duration-fast) ease; }
+	.gallery-cover::after { position: absolute; inset: 0; background: var(--gradient-photo-label); content: ''; transition: opacity 250ms ease; }
+	.gallery-cover :global(img) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; transition: opacity var(--duration-fast) ease, transform 400ms ease; }
+	.gallery-callout { position: absolute; z-index: 1; right: 1rem; bottom: .9rem; left: 1rem; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; color: var(--color-on-photo); letter-spacing: .04em; }
+	.gallery-callout strong { font-size: .82rem; font-weight: 600; letter-spacing: .02em; }
+	.gallery-callout span { font-size: .65rem; text-transform: uppercase; }
+	.empty { color: var(--color-meta); font-size: .85rem; }
+	@media (min-width: 761px) {
+		.project-intro { position: relative; }
+		.project-intro .status { position: absolute; top: -1.7rem; left: 0; margin: 0; }
+		.description { margin-top: .85rem; font-size: .875rem; line-height: 1.65; }
+		.essay-list .entry-link, .journal-list article { padding: .85rem 1rem 1rem; }
+		.essay-list article h2, .journal-list article h2 { margin: .5rem 0; font-size: 1.05rem; line-height: 1.35; }
+		.essay-description, .journal-body { font-size: .875rem; line-height: 1.65; }
+		.content-link { margin-top: .75rem; font-size: .6875rem; }
+	}
+	/* Hover states only make sense with a real pointer; on touch, a tap would otherwise leave
+	   the link visually "stuck" hovered until something else is tapped. */
+	@media (hover: hover) {
+		a:hover { text-decoration: none; }
+		.essay-list article:hover, .journal-list article:hover { --item-background: var(--color-surface-soft); background: var(--item-background); }
+		.entry-link:hover { text-decoration: none; }
+		.entry-link:hover h2, article:hover .entry-link h2 { color: var(--color-copy); }
+		.gallery-entry:hover { text-decoration: none; }
+		.gallery-entry:hover .gallery-cover { box-shadow: var(--shadow-card-hover); }
+		.gallery-entry:hover :global(img) { transform: scale(1.035); }
+	}
+	@media (max-width: 760px) {
+		.project-main:lang(zh) { --type-page-title: var(--page-title-mobile-zh); }
+		.project-main {
+			--type-page-title: var(--page-title-mobile);
+			max-width: none;
+			padding: var(--page-title-top-mobile) 1.1rem 6rem;
+		}
+		.project-intro { margin-bottom: 3.25rem; padding-bottom: .85rem; }
+		.description { margin-top: .75rem; font-size: .875rem; line-height: 1.68; }
+		.editorial-grid { grid-template-columns: 1fr; gap: 3.25rem; }
+		/* Stacked in one column, the gap between blocks is the whole separation. The header's own
+		   top margin spaces it inside its column beside a neighbouring one on a wider screen, and
+		   here it only stacks on top of that gap. */
+		.section-header { grid-template-columns: 1fr; gap: .55rem; margin-top: 0; padding-top: 1rem; padding-bottom: .65rem; }
+		.section-header h2 { font-size: .675rem; }
+		.essay-list .entry-link, .journal-list article { padding: .9rem .75rem 1rem; }
+		.essay-list article h2, .journal-list article h2 { margin: .5rem 0; font-size: 1.1rem; line-height: 1.35; }
+		.essay-description, .journal-body { font-size: .875rem; line-height: 1.68; }
+		.content-link, .journal-all { font-size: .675rem; }
+		/* Dissolve .journal-list so the gallery card and the journal-entries block become
+		   independent items in the stack, letting the gallery move ahead of Writing without
+		   flattening every journal entry into its own gapped grid row. */
+		.journal-list { display: contents; }
+		.gallery-entry { order: -1; }
+	}
+</style>

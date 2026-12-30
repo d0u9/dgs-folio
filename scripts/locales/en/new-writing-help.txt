@@ -1,0 +1,26 @@
+Create a new Writing content bundle.
+
+Usage:
+  {command} <slug>
+	{command} <slug> DATE-TIME
+	{command} <slug> DATE-TIME photoessay
+  {command} --help
+
+Arguments:
+  slug              URL identifier using lowercase letters, numbers, and hyphens.
+	DATE-TIME         Optional timestamp. DATE is YYMMDD or YYYYMMDD; TIME is
+										HHMM or HH:MM. Defaults to now.
+	layout            Optional layout: classic (default) or photoessay.
+
+Time zone:
+  Read from content/site.config.jsonc. The generated ISO timestamp includes the
+  correct UTC offset, for example +10:00 or +11:00 in Australia/Sydney.
+
+Examples:
+  {command} notes-on-printing
+  {command} notes-on-printing 260818-1805
+	{command} notes-on-printing 20260818-18:05
+	{command} the-space-between-photographs 260712-1200 photoessay
+
+The generated Writing starts as a draft. This command needs Node and can be
+run directly, with Bash, or with Zsh.

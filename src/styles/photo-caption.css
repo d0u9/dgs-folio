@@ -1,0 +1,7 @@
+/* Also styles the caption created when a Collection thumbnail is hovered or focused. */
+.photo-caption { display: grid; gap: .35rem; min-width: 0; max-width: 22rem; color: var(--color-ink); font-size: .8rem; line-height: 1.35; overflow-wrap: anywhere; }
+.photo-caption .photo-title { font-size: .8rem; font-weight: 600; }
+.photo-caption .photo-date { margin-top: .75rem; color: var(--color-meta); font-size: .6rem; font-weight: 400; letter-spacing: .09em; text-transform: uppercase; }
+.photo-caption .photo-description { max-width: 22rem; color: var(--color-copy); font-size: .82rem; font-weight: 400; line-height: 1.5; }
+.photo-caption .photo-location { max-width: 22rem; color: var(--color-meta); font-size: .7rem; font-weight: 400; }
+.photo-caption .photo-eyebrow { display: block; margin-bottom: .1rem; color: var(--color-meta); font-size: .55rem; letter-spacing: .1em; text-transform: uppercase; }

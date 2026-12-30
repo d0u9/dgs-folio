@@ -1,0 +1,24 @@
+---
+import LocalizedDate from './LocalizedDate.astro';
+import '../styles/photo-caption.css';
+import type { Language } from '../lib/locale.mjs';
+interface Props {
+	title?: string;
+	eyebrow?: string;
+	capturedAt?: string | Date;
+	description?: string;
+	location?: string;
+	lang: Language;
+	class?: string;
+	[key: string]: unknown;
+}
+const { title, eyebrow, capturedAt, description, location, lang, class: className, ...attributes } = Astro.props;
+---
+
+<div {...attributes} class:list={['photo-caption', className]}>
+	{eyebrow && <span class="photo-eyebrow">{eyebrow}</span>}
+	{title && <strong class="photo-title">{title}</strong>}
+	{capturedAt && <LocalizedDate class="photo-date" value={capturedAt} lang={lang} />}
+	{description && <span class="photo-description">{description}</span>}
+	{location && <span class="photo-location">{location}</span>}
+</div>

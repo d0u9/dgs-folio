@@ -1,0 +1,10 @@
+---
+import WritingEntry from '../[id].astro';
+import { getDraftPreviewRoutes } from '../../../../lib/writing';
+import { inBothLanguages } from '../../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages(getDraftPreviewRoutes);
+
+const { writing, lang } = Astro.props;
+---
+<WritingEntry writing={writing} lang={lang} />

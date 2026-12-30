@@ -1,0 +1,28 @@
+---
+import { type Language, languagePrefix, textsFor } from '../lib/locale.mjs';
+import EditorialPage from '../layouts/EditorialPage.astro';
+import JournalStream from './JournalStream.astro';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	year: number;
+	entries: CollectionEntry<'journal'>[];
+	lang: Language;
+}
+
+const { year, entries, lang } = Astro.props;
+const prefix = languagePrefix(lang);
+const t = textsFor(lang);
+---
+
+<EditorialPage
+	title={`${t('section.journal')} — ${year}`}
+	description={t('journal.archiveOf', { year })}
+	current="journal"
+	lang={lang}
+	navigation={{ label: t('journal.navigation'), links: [{ href: `${prefix}/journal/`, label: t('back.journal') }] }}
+	heading={{ title: year, description: t('journal.allFrom', { year }) }}
+	listing
+>
+	<JournalStream entries={entries} lang={lang} />
+</EditorialPage>

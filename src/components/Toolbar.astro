@@ -1,0 +1,17 @@
+---
+// The bar under the header that leads back to the section above. Its styles in site.css are those of
+// a phone; what a page changes on a wider screen stays with the page.
+interface Props {
+	label: string;
+	back: { href: string; label: string };
+	class: string;
+	/** Goes to every element, so the scoped styles of the page reach them all. */
+	[key: string]: unknown;
+}
+const { label, back, class: className, ...attributes } = Astro.props;
+---
+
+<nav {...attributes} class:list={['page-toolbar', className]} aria-label={label}>
+	<a {...attributes} class="page-toolbar-back" href={back.href}>{back.label}</a>
+	<slot />
+</nav>

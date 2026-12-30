@@ -1,0 +1,32 @@
+---
+import { formatContentDate } from '../lib/date';
+import type { Language } from '../lib/locale.mjs';
+
+interface Props {
+	value: Date | string;
+	lang: Language;
+	mode?: 'date' | 'date-time';
+	[className: string]: unknown;
+}
+
+const { value, lang, mode = 'date', ...attributes } = Astro.props;
+const date = value instanceof Date ? value : new Date(value);
+if (Number.isNaN(date.getTime())) throw new Error(`Invalid ISO date: ${value}`);
+const iso = value instanceof Date ? value.toISOString() : value;
+---
+
+<time {...attributes} datetime={iso} data-local-date={mode}>{formatContentDate(date, lang, mode)}</time>
+
+<script>
+	import { formatDate } from '../lib/date-format.mjs';
+
+	const updateLocalizedDates = () => {
+		document.querySelectorAll<HTMLTimeElement>('time[data-local-date]').forEach((element) => {
+			const date = new Date(element.dateTime);
+			if (Number.isNaN(date.getTime())) return;
+			element.textContent = formatDate(date, document.documentElement.lang, { mode: element.dataset.localDate === 'date-time' ? 'date-time' : 'date' });
+		});
+	};
+	updateLocalizedDates();
+	document.addEventListener('astro:page-load', updateLocalizedDates);
+</script>

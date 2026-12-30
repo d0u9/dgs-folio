@@ -1,0 +1,29 @@
+---
+// What stands above a gallery: the way back, which photograph is shown, and the switch between views.
+import type { Language } from '../lib/locale.mjs';
+import GalleryViewSwitch from './GalleryViewSwitch.astro';
+import PhotoCounter from './PhotoCounter.astro';
+import Toolbar from './Toolbar.astro';
+import '../styles/gallery.css';
+
+interface Props {
+	label: string;
+	lang: Language;
+	back: { href: string; label: string };
+	/** Index of the photograph that is shown. Without it the page is the thumbnail index. */
+	photoIndex?: number;
+	count: number;
+	photoHref: (index: number) => string;
+	indexHref: string;
+	/** Goes to every element, so the scoped styles of the gallery reach them all. */
+	[key: string]: unknown;
+}
+const { label, lang, back, photoIndex, count, photoHref, indexHref, ...attributes } = Astro.props;
+const single = photoIndex !== undefined;
+---
+
+<Toolbar {...attributes} class="gallery-toolbar" label={label} back={back}>
+	{/* Shown on a phone only. On a desktop the count stands below the photograph. */}
+	{single && <PhotoCounter {...attributes} class="gallery-toolbar-count" photoIndex={photoIndex} count={count} />}
+	<GalleryViewSwitch {...attributes} class="gallery-view-switch" galleryHref={photoHref(photoIndex ?? 0)} indexHref={indexHref} single={single} lang={lang} />
+</Toolbar>

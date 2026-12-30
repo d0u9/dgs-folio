@@ -1,0 +1,10 @@
+# The website is the workspace root. `packages/` holds standalone libraries the website consumes
+# across a documented port; nothing there may import from the website.
+packages:
+  - '.'
+  - 'packages/*'
+  - 'example'
+
+allowBuilds:
+  esbuild: true
+  sharp: true

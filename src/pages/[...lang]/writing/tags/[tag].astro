@@ -1,0 +1,11 @@
+---
+import Writing from '../index.astro';
+import { getTagRoutes } from '../../../../lib/tags';
+import { inBothLanguages } from '../../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages(() => getTagRoutes('writing'));
+
+const { tag, writingEntries, lang } = Astro.props;
+---
+
+<Writing lang={lang} tag={tag} entries={writingEntries} />

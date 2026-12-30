@@ -1,0 +1,17 @@
+---
+import { type Language, textsFor } from '../lib/locale.mjs';
+
+interface Props {
+	lang: Language;
+	/** The address of this page in each language. */
+	paths: { en: string; zh: string };
+	/** Goes to every element, so the scoped styles of a layout reach them all. */
+	[key: string]: unknown;
+}
+const { lang, paths, ...attributes } = Astro.props;
+const isChinese = lang === 'zh';
+---
+
+<nav {...attributes} class="language-switch" aria-label={textsFor(lang)('language.switch')}>
+	<a {...attributes} href={paths.en} aria-current={!isChinese ? 'page' : undefined}>{textsFor('en')('language.short')}</a><span {...attributes} aria-hidden="true">/</span><a {...attributes} href={paths.zh} aria-current={isChinese ? 'page' : undefined}>{textsFor('zh')('language.short')}</a>
+</nav>

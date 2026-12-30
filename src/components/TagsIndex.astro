@@ -1,0 +1,65 @@
+---
+import { type Language, languagePrefix, textsFor } from '../lib/locale.mjs';
+import EditorialPage from '../layouts/EditorialPage.astro';
+import { getTagSummaries, tagHref, type TagScope, type TagSummary } from '../lib/tags';
+
+interface Props {
+	lang: Language;
+	scope?: TagScope;
+}
+
+const { lang, scope = 'all' } = Astro.props;
+const { tags, itemCount } = await getTagSummaries(scope, lang);
+const prefix = languagePrefix(lang);
+const t = textsFor(lang);
+// What the page lists, in the texts of each scope.
+const { title, description, items } = {
+	all: { title: 'tags.all', description: 'tags.browseAll', items: 'count.items' },
+	writing: { title: 'tags.writing', description: 'tags.browseWriting', items: 'count.writings' },
+	journal: { title: 'tags.journal', description: 'tags.browseJournal', items: 'count.journalEntries' },
+}[scope];
+const countsOf = ({ writings, journal }: TagSummary) => [
+	...(scope !== 'journal' ? [t('count.writings', { count: writings })] : []),
+	...(scope !== 'writing' ? [t('count.journalEntries', { count: journal })] : []),
+].join(' · ');
+---
+
+<EditorialPage
+	title={t(title)}
+	description={t(description)}
+	current={scope === 'all' ? undefined : scope}
+	lang={lang}
+	navigation={{ label: t('nav.tags'), links: [
+		...(scope !== 'journal' ? [{ href: `${prefix}/writing/`, label: t('back.allWritings') }] : []),
+		...(scope !== 'writing' ? [{ href: `${prefix}/journal/`, label: t('back.journal') }] : []),
+	] }}
+	heading={{ title: t(title), variant: 'tag-index', description: t('tags.summary', { tags: t('count.tags', { count: tags.length }), items: t(items, { count: itemCount }) }) }}
+	listing
+>
+
+	<ul class="tags-list">
+		{tags.map((summary) => (
+			<li>
+				<a href={tagHref(scope, summary.tag, lang)}>
+					<span class="tag-name">#{summary.tag}</span>
+					<span class="tag-counts">
+						{countsOf(summary)}
+					</span>
+				</a>
+			</li>
+		))}
+	</ul>
+</EditorialPage>
+
+<style>
+	.tags-list { margin: 0; padding: 0; list-style: none; }
+	.tags-list li { border-bottom: 1px solid var(--color-rule-soft); }
+	.tags-list a { display: grid; grid-template-columns: var(--tag-name-column) var(--tag-content-column); gap: var(--heading-gap); align-items: baseline; padding: 1.45rem 0; }
+	.tag-name { min-width: 0; font-size: var(--type-tag-name); font-weight: 520; line-height: 1.3; overflow-wrap: anywhere; }
+	.tag-name:lang(zh) { line-height: 1.55; }
+	.tag-counts { color: var(--color-meta); font-size: var(--type-meta); letter-spacing: .025em; transform: translateX(var(--column-shift)); }
+	@media (max-width: 700px) {
+		.tags-list a { grid-template-columns: 1fr; gap: .65rem; padding: 1.2rem 0; }
+		.tag-counts { transform: none; }
+	}
+</style>

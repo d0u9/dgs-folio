@@ -1,0 +1,109 @@
+wechat-draft — publish a Markdown article to the WeChat Official Account draft box.
+
+USAGE
+  wechat-draft <article.md|bundle/|article.html> [options]
+
+QUICK START
+  export WECHAT_APP_ID=wx...  WECHAT_APP_SECRET=...
+  wechat-draft article.md --dry-run     # validate everything, contact nothing
+  wechat-draft article.md               # create the draft
+
+  Always start with --dry-run. It renders the article, resolves every image, and
+  compresses the cover and inline images to prove they fit WeChat's limits, all
+  without sending a single byte.
+
+FRONTMATTER
+  Metadata comes from the article's own frontmatter, so publishing needs no flags:
+
+    ---
+    title: An afternoon at the reservoir     # required
+    description: One sentence for the feed.  # required — the timeline digest
+    cover: ./images/cover.jpg                # required — relative to the article
+    lang: zh                                 # optional — zh (default) or en
+    author: Your Name                        # optional
+    ---
+
+BUNDLES
+  An article can also be a folder holding one file per translation next to a shared
+  index.md. The cover belongs there: it is the same photograph whichever language a
+  reader opens, so it does not belong in either language file.
+
+    my-article/
+    ├── index.md      cover, author — anything the translations share
+    ├── zh.md         title, description — per-language by nature
+    ├── en.md
+    └── images/cover.jpg
+
+    wechat-draft my-article/ --lang zh     # publish one translation
+    wechat-draft my-article/zh.md          # same thing; index.md is still read
+
+  --lang is required only when a folder holds more than one translation. Pointing at
+  a translation directly still picks up the index.md beside it.
+
+OPTIONS
+  --title <text>     Override the frontmatter title
+  --digest <text>    Override the frontmatter description
+  --cover <path>     Override every other source of the cover. Without it the cover
+                     is taken from the article's frontmatter, then the bundle's
+                     index.md, then images/cover.jpg beside the article
+  --author <name>    Override the frontmatter author
+                     (falls back to WECHAT_AUTHOR, then to no author)
+  --lang <zh|en>     Typography preset. zh justifies text and uses wider tracking;
+                     en is left-aligned and tighter. Default: zh
+  --base <dir>       Directory that relative image paths resolve against.
+                     Default: the directory holding the article
+  --dry-run          Validate, render, and compress without contacting WeChat
+  --help, -h         Show this help
+
+  Options beat frontmatter; frontmatter beats the environment. Nothing is invented:
+  a missing title, digest, or cover stops the run with a message naming what to add.
+
+ARTICLES MUST BE SELF-CONTAINED
+  Images are the only thing an article may point at on disk, because they get
+  uploaded and their sources rewritten. Everything else would be a dead link the
+  moment the draft leaves this machine, so publishing stops and lists what to fix:
+
+    - a link to a sibling file      [see also](../other/post.md)   rejected
+    - a link to a local download    [report](./report.pdf)         rejected
+    - an in-page heading anchor     [jump](#section)               rejected
+    - a non-image local source      ![](./notes.txt)               rejected
+
+  Absolute http(s) links, mailto:, tel:, and remote images are all fine. Heading
+  anchors are rejected because the converter strips heading ids, so such a link is
+  already dead by the time the draft reaches WeChat.
+
+BLOCKS
+  Beyond standard Markdown (including GFM tables), these ::: blocks are available:
+
+    :::lead        opening paragraph, set apart from the body
+    :::poem        verse — blank lines separate stanzas, line breaks are kept
+    :::epigraph    epigraph, right-aligned under a rule
+    :::aside       side note in smaller type
+    :::imgcap      caption for the image directly above it
+    :::compnote    closing note, small and right-aligned
+    :::center{height=6rem}   centred line, optionally given breathing room
+    :::spacer{height=3rem}   vertical space
+
+  Bold, italics, links, and inline code all work inside a block. A blank line makes
+  a new paragraph; a single newline becomes a real line break.
+
+HTML INPUT
+  Passing a .html file skips Markdown rendering, for anyone who already has a
+  renderer. Metadata then has to come from the options above. The HTML should carry
+  the block class names (essay-poem, essay-lead, ...) documented in the README.
+
+ENVIRONMENT
+  WECHAT_APP_ID      Official Account AppID       (required unless --dry-run)
+  WECHAT_APP_SECRET  Official Account AppSecret   (required unless --dry-run)
+  WECHAT_AUTHOR      Default author when neither --author nor frontmatter sets one
+
+  The machine's public IP must be on the Official Account's IP allowlist, and the
+  account needs the draft and material interface permissions.
+
+SAFETY
+  This tool only ever writes to the draft box. It never publishes an article and
+  never sends one to followers — that stays a human decision in the WeChat console.
+
+EXIT STATUS
+  0 on success. 1 on any validation, rendering, or API failure, with the reason on
+  stderr and nothing left behind on WeChat's side.

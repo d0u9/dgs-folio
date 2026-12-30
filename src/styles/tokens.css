@@ -1,0 +1,38 @@
+/* Shared visual decisions. Reading and book typography remain local to their renderers. */
+:root {
+	/* Text, from the strongest to the faintest. */
+	--color-ink: #181816;
+	--color-strong: #4b4b47;
+	--color-copy: #555550;
+	--color-link-muted: #686863;
+	--color-meta: #777;
+	--color-faint: #8c8c87;
+	/* Marks that only separate or label, and are never read on their own. */
+	--color-ghost: #b0b0aa;
+	--color-on-photo: #fff;
+	--color-rule: #d8d8d3;
+	--color-rule-soft: #e8e8e3;
+	--color-surface: #fff;
+	--color-surface-soft: #f4f4f1;
+	--radius-small: .25rem;
+	--radius-panel: .5rem;
+	--radius-pill: 999px;
+	--shadow-photo: 0 0 0 1px rgb(25 25 23 / .045), 0 .45rem 1.4rem rgb(25 25 23 / .07);
+	--shadow-card: 0 .6rem 1.6rem rgb(25 25 23 / .06);
+	--shadow-card-hover: 0 .9rem 2.2rem rgb(25 25 23 / .11);
+	--shadow-panel: 0 .25rem .75rem rgb(25 25 23 / .04), 0 1.25rem 3rem rgb(25 25 23 / .1);
+	--gradient-photo-label: linear-gradient(transparent 45%, rgb(0 0 0 / .08) 65%, rgb(0 0 0 / .62));
+	--duration-fast: 180ms;
+	--page-title-desktop: clamp(1.85rem, 2.2vw, 2.15rem);
+	--page-title-desktop-zh: clamp(1.85rem, 2.2vw, 2.1rem);
+	--page-title-mobile: clamp(1.65rem, 7.2vw, 1.8rem);
+	--page-title-mobile-zh: clamp(1.62rem, 7vw, 1.75rem);
+	--entry-title-desktop: clamp(1.1rem, 1.3vw, 1.25rem);
+	--entry-title-desktop-zh: clamp(1.12rem, 1.35vw, 1.2rem);
+	--tag-name-desktop: clamp(1.1rem, 1.3vw, 1.17rem);
+	--entry-title-mobile: clamp(1.05rem, 4.6vw, 1.15rem);
+	--entry-title-mobile-zh: clamp(1.05rem, 4.5vw, 1.12rem);
+	--summary-size: .875rem;
+	--meta-desktop: .6875rem;
+	--meta-mobile: .675rem;
+}

@@ -1,0 +1,78 @@
+---
+// Third-party analytics, declared once in content/site.config.jsonc so adding, swapping, or
+// removing a service never means editing a page. Rendered from SiteMeta because that is the one
+// head both SiteLayout and the finished-volume pages share.
+//
+// Several services can run at once -- a Western one and a Chinese one is the ordinary case here --
+// so this reads a list, not a single choice, and each entry is independent of the others.
+import siteConfig from '../lib/site-config';
+import type { AnalyticsProvider } from '../lib/site-config';
+
+/** One rendered tag: the script itself, plus whatever the service needs defined around it. */
+type Tag = { src: string; attrs: Record<string, string | boolean>; before?: string; after?: string };
+
+// An inline script ends at the first `</script>` in its text, so a stray `<` in a configured value
+// would cut the snippet short. Quote the value as a source literal and keep `<` out of it.
+const literal = (value: string) => JSON.stringify(value).replace(/</g, '\\u003c');
+
+const analytics = siteConfig.analytics;
+// Local page views are not visitors. enabledInDev exists for the one case where counting yourself
+// is the point: checking that a beacon fires at all.
+const enabled = import.meta.env.PROD || analytics?.enabledInDev === true;
+// Every service is listed in the config whether or not it is in use, so the list is the menu and
+// `enabled` is the switch. Anything not switched on is simply not on the page.
+const providers = enabled ? (analytics?.providers ?? []).filter((entry) => entry.enabled !== false) : [];
+
+// A service with no identifier has nowhere to report to, so it is left out rather than shipped
+// broken. scriptUrl replaces the script address outright, which is what a self-hosted install or a
+// per-account CNZZ host needs; the account id still comes from siteId.
+const tagFor = (entry: AnalyticsProvider): Tag | undefined => {
+	const id = entry.siteId?.trim() ?? '';
+	const url = entry.scriptUrl?.trim() || undefined;
+	const query = encodeURIComponent(id);
+	switch (entry.provider) {
+		case 'google': {
+			// gtag.js is configured through its own query string, so the measurement id has to
+			// survive a custom scriptUrl -- a server-side tagging host or a proxy is still the same
+			// tag, only somewhere else. Append it unless that URL already carries one.
+			const base = url ?? 'https://www.googletagmanager.com/gtag/js';
+			return id ? {
+				src: /[?&]id=/.test(base) ? base : `${base}${base.includes('?') ? '&' : '?'}id=${query}`,
+				attrs: { async: true },
+				// gtag() has to exist before the tag it queues for finishes loading.
+				after: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',${literal(id)});`,
+			} : undefined;
+		}
+		case 'baidu':
+			// hm.js pushes into _hmt as it loads, so the array has to be there first.
+			return id ? { src: url ?? `https://hm.baidu.com/hm.js?${query}`, attrs: { async: true }, before: 'window._hmt=window._hmt||[];' } : undefined;
+		case 'cnzz':
+			// The published snippet document.write()s this same request. Requesting it directly
+			// counts the same visit without the icon or the blocking write.
+			return id ? { src: url ?? `https://s9.cnzz.com/z_stat.php?id=${query}&web_id=${query}`, attrs: { async: true } } : undefined;
+		case 'plausible':
+			return id ? { src: url ?? 'https://plausible.io/js/script.js', attrs: { defer: true, 'data-domain': id } } : undefined;
+		case 'umami':
+			return id ? { src: url ?? 'https://cloud.umami.is/script.js', attrs: { defer: true, 'data-website-id': id } } : undefined;
+		case 'cloudflare':
+			// Only for the manual beacon. Cloudflare can also inject this script itself on a proxied
+			// zone; with both on, every visit is counted twice.
+			return id ? { src: url ?? 'https://static.cloudflareinsights.com/beacon.min.js', attrs: { defer: true, 'data-cf-beacon': JSON.stringify({ token: id }) } } : undefined;
+		case 'custom':
+			// Anything not listed above: the address is the whole configuration, and whatever the
+			// service reads off its own tag goes in attributes.
+			return url ? { src: url, attrs: { defer: true, ...entry.attributes ?? {} } } : undefined;
+		default:
+			return undefined;
+	}
+};
+
+const tags = providers.map(tagFor).filter((tag): tag is Tag => tag !== undefined);
+---
+{tags.map((tag) => (
+	<>
+		{tag.before && <script is:inline set:html={tag.before} />}
+		<script is:inline src={tag.src} {...tag.attrs}></script>
+		{tag.after && <script is:inline set:html={tag.after} />}
+	</>
+))}

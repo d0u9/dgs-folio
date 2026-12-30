@@ -1,0 +1,24 @@
+---
+// The halves of a photograph that lead to the one before and the one after, round and round.
+import '../styles/gallery.css';
+
+interface Props {
+	/** Index of the photograph, from zero. */
+	photoIndex: number;
+	count: number;
+	/** The address of the photograph at an index. */
+	photoHref: (index: number) => string;
+	previousLabel: string;
+	nextLabel: string;
+	class: string;
+	[key: string]: unknown;
+}
+const { photoIndex, count, photoHref, previousLabel, nextLabel, class: className, ...attributes } = Astro.props;
+---
+
+{count > 1 && (
+	<>
+		<a {...attributes} class:list={[className, 'photo-navigation-zone', 'previous']} href={photoHref((photoIndex - 1 + count) % count)} rel="prev" aria-label={previousLabel} data-previous><span aria-hidden="true"></span></a>
+		<a {...attributes} class:list={[className, 'photo-navigation-zone', 'next']} href={photoHref((photoIndex + 1) % count)} rel="next" aria-label={nextLabel} data-next><span aria-hidden="true"></span></a>
+	</>
+)}

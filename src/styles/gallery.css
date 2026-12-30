@@ -1,0 +1,11 @@
+/* Both linked galleries keep their own frame layout and share only navigation furniture. */
+.photo-navigation-zone { position: absolute; z-index: 2; top: 8%; bottom: 8%; width: 50%; border: 0; background: transparent; }
+.photo-navigation-zone.previous { left: 0; cursor: w-resize; }
+.photo-navigation-zone.next { right: 0; cursor: e-resize; }
+.photo-navigation-zone span { display: var(--photo-zone-hint, none); position: absolute; top: 50%; opacity: .55; font-size: 1.5rem; line-height: 1; text-shadow: 0 0 .5rem rgb(255 255 255 / .8); transform: translateY(-50%); }
+.photo-navigation-zone.previous span { left: var(--photo-zone-inset, .5rem); }
+.photo-navigation-zone.previous span::before { content: '‹'; }
+.photo-navigation-zone.next span { right: var(--photo-zone-inset, .5rem); }
+.photo-navigation-zone.next span::before { content: '›'; }
+.gallery-toolbar-count { display: none; justify-self: center; margin: 0; color: var(--toolbar-meta-color); font-size: var(--toolbar-type); letter-spacing: var(--toolbar-tracking); text-transform: uppercase; white-space: nowrap; }
+.gallery-view-switch { grid-column: 3; justify-self: end; }

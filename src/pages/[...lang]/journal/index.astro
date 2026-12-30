@@ -1,0 +1,46 @@
+---
+import { textsFor } from '../../../lib/locale.mjs';
+import EditorialPage from '../../../layouts/EditorialPage.astro';
+import JournalStream from '../../../components/JournalStream.astro';
+import siteConfig, { sectionDescription } from '../../../lib/site-config';
+import { getCollection } from 'astro:content';
+import { getJournalYears, sortJournalEntries } from '../../../lib/journal';
+import { journalYearAddress } from '../../../lib/page-address.mjs';
+import { inBothLanguages } from '../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages();
+
+const entries = (await getCollection('journal')).sort(sortJournalEntries);
+const RECENT_LIMIT = siteConfig.journal.recentEntries;
+const recentEntries = entries.slice(0, RECENT_LIMIT);
+const years = getJournalYears(entries);
+const { lang } = Astro.props;
+const t = textsFor(lang);
+---
+
+<EditorialPage
+	title={t('section.journal')}
+	description={sectionDescription('journal', lang)}
+	current="journal"
+	lang={lang}
+	heading={{ title: t('section.journal'), variant: 'journal', description: t('journal.introduction') }}
+	listing
+>
+
+	<JournalStream entries={recentEntries} lang={lang} />
+
+	{entries.length > RECENT_LIMIT && (
+		<nav class="archive-nav" aria-label={t('journal.archive')}>
+			<span>{t('journal.archiveHeading')}</span>
+			<div>{years.map((year) => <a href={journalYearAddress(year, lang)}>{year}</a>)}</div>
+		</nav>
+	)}
+</EditorialPage>
+
+<style>
+	.archive-nav { display: grid; grid-template-columns: var(--heading-columns); gap: var(--heading-gap); padding-top: 1.5rem; font-size: .76rem; }
+	.archive-nav > span { color: var(--color-meta); }
+	.archive-nav div { display: flex; gap: 1.5rem; }
+	.archive-nav a { text-decoration: underline; text-underline-offset: .3em; }
+	@media (max-width: 700px) { .archive-nav { grid-template-columns: 1fr; gap: 1.5rem; } }
+</style>

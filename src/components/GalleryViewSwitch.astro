@@ -1,0 +1,25 @@
+---
+import { type Language, textsFor } from '../lib/locale.mjs';
+interface Props {
+	galleryHref: string;
+	indexHref: string;
+	single: boolean;
+	lang: Language;
+	class?: string;
+	[key: string]: unknown;
+}
+const { galleryHref, indexHref, single, lang, class: className, ...attributes } = Astro.props;
+const t = textsFor(lang);
+---
+
+<div {...attributes} class:list={['view-switch', className]}>
+	<a href={galleryHref} class:list={{ 'is-active': single }} aria-current={single ? 'page' : undefined}>{t('photo.gallery')}</a>
+	<span aria-hidden="true">/</span>
+	<a href={indexHref} class:list={{ 'is-active': !single }} aria-current={!single ? 'page' : undefined}>{t('photo.index')}</a>
+</div>
+
+<style>
+	.view-switch { display: flex; align-items: baseline; gap: .4rem; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+	.view-switch a { color: inherit; }
+	.view-switch a:hover, .view-switch a.is-active { text-decoration: underline; text-underline-offset: .35em; }
+</style>

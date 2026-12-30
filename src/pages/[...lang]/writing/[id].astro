@@ -1,0 +1,383 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import Photo from '../../../components/Photo.astro';
+import { getCollection } from 'astro:content';
+import { isPublished, getListedWritingTags, getWritingRoutes, getWritingTranslation, getWritingGallery, getWritingCover } from '../../../lib/writing';
+import EssayBody from '../../../components/EssayBody.astro';
+import Toolbar from '../../../components/Toolbar.astro';
+import WritingHeader from '../../../components/WritingHeader.astro';
+import WritingToc from '../../../components/WritingToc.astro';
+import { showsWritingProvenance } from '../../../lib/site-config';
+import { languagePrefix, textsFor } from '../../../lib/locale.mjs';
+import { inBothLanguages } from '../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages(async () => getWritingRoutes(await getCollection('writing', isPublished)));
+
+const { writing, lang } = Astro.props;
+const isChinese = lang === 'zh';
+const prefix = languagePrefix(lang);
+const t = textsFor(lang);
+const translation = getWritingTranslation(writing, lang);
+const BodyContent = translation.Content;
+const { title, description, date: displayDate, link: sourceLink, provenance } = translation.frontmatter;
+
+// Text that did not start life as this article, in this language, gets a quiet line saying so.
+const provenanceNote = showsWritingProvenance(provenance) ? t(`provenance.${provenance}`) : undefined;
+const layout = writing.data.layout;
+const isPhotoEssay = layout === 'photoessay';
+const gallery = isPhotoEssay ? getWritingGallery(writing) : [];
+const cover = !isPhotoEssay ? getWritingCover(writing, translation) : undefined;
+const showCover = writing.data.showCover;
+// An archived essay keeps its page but leaves the tag pages, so its header drops any tag that
+// would otherwise link to a page that was never built.
+const listedTags = getListedWritingTags(await getCollection('writing'));
+const tags = writing.data.tags.filter((tag) => listedTags.has(tag));
+
+// A ToC is useful only when the essay has enough real sections and enough page length to justify
+// occupying navigation space. These are deliberately page-level settings so they can be tuned
+// without changing the component's behaviour.
+const writingTocMinHeadings = 4;
+const writingTocMinViewportHeights = 3;
+---
+
+<SiteLayout title={title} description={description} current="writing" lang={lang} image={cover ?? gallery[0]} schema={{ type: 'article', datePublished: writing.data.date, keywords: writing.data.tags }}>
+	{/* Shown on a phone only. */}
+	<Toolbar class="essay-toolbar" label={t('writing.navigation')} back={{ href: `${prefix}/writing/`, label: t('back.writing') }} />
+	<article class:list={['essay', { 'essay-photoessay': isPhotoEssay, 'is-zh': isChinese }]}>
+		{isPhotoEssay ? (
+			<div class="essay-photoessay-shell" data-essay-gallery>
+				<div class="essay-photoessay-media" data-swipe>
+					<div class="photoessay-slides">
+						{gallery.map((image, index) => (
+							<Photo class:list={['cover', { 'is-current': index === 0 }]} data-slide={index} src={image} size="full" sizes="(max-width: 900px) 100vw, 58vw" alt="" loading={index === 0 ? 'eager' : 'lazy'} fetchpriority={index === 0 ? 'high' : 'auto'} />
+						))}
+					</div>
+					{gallery.length > 1 && (
+						<>
+							<button class="gallery-zone previous" type="button" data-previous aria-label={t('photo.previous')}><span aria-hidden="true">&larr;</span></button>
+							<button class="gallery-zone next" type="button" data-next aria-label={t('photo.next')}><span aria-hidden="true">&rarr;</span></button>
+							<p class="photoessay-counter"><span data-counter></span></p>
+						</>
+					)}
+				</div>
+				{gallery.length > 1 && <p class="photoessay-hint">{t('writing.swipe')}</p>}
+				<div class="essay-photoessay-content">
+					<WritingHeader class="essay-photoessay-header" title={title} date={displayDate} tags={tags} lang={lang} source={sourceLink} provenance={provenanceNote} photoessay />
+					{/* The body is the pane that scrolls beside the photo, so it carries the
+					    attribute the fade script keys off. */}
+					<EssayBody lang={lang} pane data-essay-content><BodyContent /></EssayBody>
+				</div>
+			</div>
+		) : (
+			<>
+				<WritingHeader title={title} date={displayDate} tags={tags} lang={lang} source={sourceLink} provenance={provenanceNote} />
+			{cover && showCover && <Photo class="cover" src={cover} size="inline" sizes="(max-width: 900px) 92vw, 720px" alt="" />}
+				<EssayBody lang={lang} data-classic-essay-body><WritingToc minHeadings={writingTocMinHeadings} minViewportHeights={writingTocMinViewportHeights} lang={lang} /><BodyContent /><div class="essay-end-mark" aria-label={t('writing.end')}><svg viewBox="0 0 320 52" aria-hidden="true"><path d="M8 20h92m120 0h92M24 20l9-4 9 4-9 4zm254 0 9-4 9 4-9 4zM45 20l7-7 7 7-7 7zm216 0 7-7 7 7-7 7zM99 20c11 0 16-2 23-9 7-8 13-8 18-1l8 12 12-16 12 16 8-12c5-7 11-7 18 1 7 7 12 9 23 9M118 18c-8-7-13-7-17-3-5 6 3 11 11 8m90-5c8-7 13-7 17-3 5 6-3 11-11 8M132 14c-7-9-13-9-17-5-4 6 4 11 11 8m62-3c7-9 13-9 17-5 4 6-4 11-11 8M143 18c-5 8-12 10-16 5-4-6 3-12 14-8m35 3c5 8 12 10 16 5 4-6-3-13-13-9M151 22c-5 5-8 13-3 18 5 5 10-2 12-10m9-8c5 5 8 13 3 18-5 5-10-2-12-10M160 23v20m0 0c-5-6-5-12 0-16 5 4 5 10 0 16M82 20l5-5 5 5-5 5zm146 0 5-5 5 5-5 5z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" /></svg></div></EssayBody>
+			</>
+		)}
+	</article>
+	{isPhotoEssay && gallery.length > 1 && (
+		<script>
+			import { bindGalleryNavigation } from '../../../lib/gallery-navigation.mjs';
+			const root = document.querySelector('[data-essay-gallery]');
+			const slides = [...(root?.querySelectorAll('[data-slide]') ?? [])];
+			const previousButton = root?.querySelector('[data-previous]');
+			const nextButton = root?.querySelector('[data-next]');
+			const counter = root?.querySelector('[data-counter]');
+			let current = 0;
+
+			// A slide that is not current is display:none, and the browser never fetches a lazy
+			// image that is not being displayed -- so before this fix every slide after the first
+			// began downloading only once it was clicked, and the first turn of the essay showed
+			// an empty frame for as long as the photograph took to arrive. Promoting the
+			// neighbours to eager starts them while the reader is still looking at the current
+			// one; display:none does not hold back an eager image.
+			// Held back until load so the neighbours never share bandwidth with the slide the reader
+			// is looking at; after that, every turn warms the next one ahead of the click.
+			let loaded = document.readyState === 'complete';
+			const warmNeighbours = () => {
+				if (!loaded) return;
+				for (const offset of [1, -1, 2]) {
+					const slide = slides[(current + offset + slides.length) % slides.length] as HTMLImageElement | undefined;
+					if (slide) slide.loading = 'eager';
+				}
+			};
+
+			const render = () => {
+				slides.forEach((slide, index) => slide.classList.toggle('is-current', index === current));
+				warmNeighbours();
+				if (counter) counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+			};
+			const previous = () => { current = (current - 1 + slides.length) % slides.length; render(); };
+			const next = () => { current = (current + 1) % slides.length; render(); };
+
+			if (!loaded) window.addEventListener('load', () => { loaded = true; warmNeighbours(); }, { once: true });
+
+			previousButton?.addEventListener('click', previous);
+			nextButton?.addEventListener('click', next);
+
+			bindGalleryNavigation({ root, previous, next });
+
+			render();
+		</script>
+	)}
+
+	{isPhotoEssay && (
+		<script>
+			const updateEssayContentFade = () => {
+				document.querySelectorAll<HTMLElement>('[data-essay-content]').forEach((content) => {
+					const hasOverflow = content.scrollHeight > content.clientHeight + 1;
+					const isPastTop = content.scrollTop > 1;
+					const isBeforeBottom = content.scrollTop + content.clientHeight < content.scrollHeight - 1;
+					content.toggleAttribute('data-scrollable', hasOverflow);
+					content.toggleAttribute('data-past-top', hasOverflow && isPastTop);
+					content.toggleAttribute('data-before-bottom', hasOverflow && isBeforeBottom);
+				});
+			};
+
+			document.querySelectorAll<HTMLElement>('[data-essay-content]').forEach((content) => {
+				content.addEventListener('scroll', updateEssayContentFade, { passive: true });
+				new ResizeObserver(updateEssayContentFade).observe(content);
+			});
+			updateEssayContentFade();
+		</script>
+	)}
+
+</SiteLayout>
+
+<style>
+	.essay-toolbar { align-items: start; min-height: var(--writing-toolbar-min-height); padding: .45rem 1rem .35rem; }
+	@media (min-width: 901px) { .essay-toolbar { display: none; } }
+	/* Both kinds of essay open on the same amount of air, so moving between them does not shift the
+	   title. It has to suit the photo essay too, whose whole layout is bound to the viewport
+	   height -- the 12vh a scrolling page could afford would come straight out of the photograph. */
+	.essay { --essay-top: clamp(2.5rem, 6vh, 4rem); padding: var(--essay-top) var(--page-gutter) 15vh; }
+	.essay.essay-photoessay {
+		/* The measured header, not the 3.6rem minimum it is allowed to shrink to: its real height
+		   is a few pixels taller, and subtracting too little left the page overflowing by exactly
+		   that difference -- a scrollbar on a layout built not to scroll. */
+		height: calc(100svh - var(--site-header-height, 3.6rem));
+		padding: var(--essay-top) var(--page-gutter) clamp(3rem, 6vh, 5rem);
+		display: flex;
+		align-items: center;
+		overflow: hidden;
+		box-sizing: border-box;
+	}
+	.cover { display: block; width: auto; height: auto; max-width: min(100%, 46rem); max-height: 82svh; margin: clamp(2rem, 5vh, 3.5rem) auto; object-fit: contain; }
+	/* Chinese lines stay as short beside a photograph as they are in an article. */
+	.essay-photoessay.is-zh .essay-body { max-width: 42rem; }
+	header + .essay-body { margin-top: clamp(4rem, 10vh, 7rem); }
+	.essay-end-mark { width: min(100%, 20rem); margin: clamp(4rem, 9vh, 6rem) auto clamp(3rem, 7vh, 5rem); color: var(--color-faint); }
+	.essay-end-mark svg { display: block; width: 100%; height: auto; stroke-width: 1.15; }
+	.essay-photoessay-shell {
+		/* A little narrower than the site's page width: the photograph is the widest thing here and
+		   the frame reads better with more air than a list page needs. */
+		max-width: min(var(--page-max), 67rem);
+		width: 100%;
+		height: 100%;
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+		align-items: stretch;
+		column-gap: 0;
+		row-gap: clamp(1rem, 2.5vh, 2rem);
+		background: transparent;
+	}
+	/* The heading belongs to the whole page, not to the column of text beside the photo, so it
+	   spans both and leads. .essay-photoessay-content dissolves to let it: its two children, the
+	   header and the body, then place themselves independently rather than moving as one block --
+	   which also means the body, not the wrapper, is the pane that scrolls. It is titled the way a
+	   classic essay is, taking the shared date, headline, and tag type rather than a condensed
+	   variant of its own, so a photo essay reads as the same kind of page. Only the frame differs. */
+	.essay-photoessay-content { display: contents; }
+	.essay-photoessay-header { order: -1; grid-column: 1 / -1; padding-bottom: 0; border-bottom: none; text-align: center; }
+	.essay-photoessay-media {
+		order: 0;
+		position: relative;
+		/* The frame is a fixed 5:4, so every photograph in the gallery occupies the same shape and
+		   the text column beside it does not shift as the slides change. It is still capped by the
+		   row height, which the page's 100svh budget owns. */
+		aspect-ratio: 5 / 4;
+		height: 100%;
+		width: auto;
+		max-width: 100%;
+		overflow: hidden;
+		background: var(--color-surface-soft);
+		box-sizing: border-box;
+	}
+	.essay-photoessay .essay-body {
+		order: 1;
+		min-width: 0;
+		height: 100%;
+		overflow-y: auto;
+		overflow-x: hidden;
+		overflow-wrap: anywhere;
+		word-break: break-word;
+		overscroll-behavior-x: none;
+		overscroll-behavior-y: contain;
+		touch-action: pan-y;
+		scrollbar-gutter: stable;
+		padding: 0 1.1rem 1rem 1.5rem;
+		box-sizing: border-box;
+	}
+	.essay-photoessay .essay-body :global(pre) {
+		overflow-x: hidden;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		word-break: break-word;
+	}
+	.essay-photoessay .essay-body :global(.essay-poem) {
+		overflow-wrap: anywhere;
+		word-break: break-word;
+	}
+	.essay-photoessay .essay-body[data-scrollable][data-before-bottom] {
+		mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+	}
+	.essay-photoessay .essay-body[data-scrollable][data-past-top] {
+		mask-image: linear-gradient(to bottom, transparent, #000 2.5rem, #000);
+	}
+	.essay-photoessay .essay-body[data-scrollable][data-past-top][data-before-bottom] {
+		mask-image: linear-gradient(to bottom, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+	}
+	.essay-photoessay .cover {
+		display: none;
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		width: 100%;
+		height: 100%;
+		max-width: 100%;
+		max-height: 100%;
+		margin: 0;
+		/* Contained, not cropped: the frame is a fixed 5:4 so the layout holds, and a photograph
+		   of any other shape sits inside it against the frame's own colour rather than losing
+		   its edges to the box. */
+		object-fit: contain;
+		object-position: center;
+	}
+	.essay-photoessay .cover.is-current {
+		display: block;
+	}
+	.photoessay-slides {
+		position: absolute;
+		inset: 0;
+	}
+	.gallery-zone {
+		position: absolute;
+		z-index: 2;
+		top: 0;
+		bottom: 0;
+		width: 50%;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+		opacity: 0;
+		transition: opacity var(--duration-fast) ease;
+	}
+	.gallery-zone span {
+		position: absolute;
+		top: 50%;
+		width: 1.75rem;
+		height: 1.75rem;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		background: rgb(20 20 18 / .34);
+		box-shadow: 0 1px 3px rgb(0 0 0 / .14);
+		color: transparent;
+		line-height: 1;
+		transform: translateY(-50%);
+	}
+	.gallery-zone span::after { content: ''; position: absolute; top: 50%; width: .52rem; height: .52rem; border-top: 1.5px solid rgb(255 255 255 / .94); border-right: 1.5px solid rgb(255 255 255 / .94); filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45)); }
+	.gallery-zone.previous span::after { left: calc(50% + .13rem); transform: translate(-50%, -50%) rotate(-135deg); }
+	.gallery-zone.next span::after { left: calc(50% - .13rem); transform: translate(-50%, -50%) rotate(45deg); }
+	.essay-photoessay-media:focus-within .gallery-zone { opacity: 1; }
+	@media (hover: hover) {
+		.essay-photoessay-media:hover .gallery-zone { opacity: 1; }
+	}
+	/* Without hover, a touch device has no way to reveal these zones, so keep them visible
+	   there instead of leaving an invisible-but-tappable strip on each side of the photo. */
+	@media (hover: none) {
+		.gallery-zone { opacity: 1; }
+	}
+	.gallery-zone.previous { left: 0; }
+	.gallery-zone.previous span { left: 1rem; }
+	.gallery-zone.next { right: 0; }
+	.gallery-zone.next span { right: 1rem; }
+	.photoessay-counter {
+		position: absolute;
+		z-index: 3;
+		top: .9rem;
+		right: .9rem;
+		margin: 0;
+		padding: .35rem .55rem;
+		border-radius: var(--radius-pill);
+		background: rgb(255 255 255 / .72);
+		box-shadow: 0 1px 5px rgb(0 0 0 / .06);
+		color: var(--color-ink);
+		font-size: .61rem;
+		font-weight: 600;
+		letter-spacing: .08em;
+		text-transform: uppercase;
+		pointer-events: none;
+		backdrop-filter: blur(7px);
+	}
+	.photoessay-hint { display: none; }
+	.essay-photoessay .essay-body {
+		max-width: none;
+		margin: 0;
+		font-family: inherit;
+		font-size: .91rem;
+		line-height: 1.68;
+		color: var(--color-ink);
+	}
+	.essay-photoessay .essay-body :global(p) {
+		margin: 0 0 1.5em;
+	}
+	.essay-photoessay .essay-body :global(img) {
+		max-width: 100%;
+		margin: 0 auto 1rem;
+	}
+	.essay-photoessay .essay-body :global(.essay-poem) { padding-left: 1ch; }
+	@media (max-width: 900px) {
+		.essay-toolbar, .essay { --writing-toolbar-min-height: 2.25rem; }
+		/* Desktop opens on 12vh of air above the title, which reads as a title page; here the
+		   toolbar already sits between it and the header, so that much space just strands the
+		   title. Matches the top padding the index and archive pages use. */
+		.essay { padding-top: clamp(1.5rem, 3.5vh, 2.5rem); }
+		.essay-photoessay.is-zh .essay-body { max-width: 38rem; }
+		/* Desktop pins the photo beside a pane that scrolls on its own. On a phone there is no room
+		   for that: title, photo, and text simply stack and the page scrolls as one, so nothing has
+		   a fixed height and nothing scrolls inside anything else. */
+		.essay.essay-photoessay {
+			display: block;
+			height: auto;
+			padding: 0 1rem 4rem;
+			overflow: visible;
+		}
+		/* One column, so the header's 1 / -1 span and the order the three already carry stack them
+		   as heading, photo, text. */
+		.essay-photoessay-shell {
+			height: auto;
+			grid-template-columns: 1fr;
+			grid-template-rows: none;
+			gap: 1.25rem;
+		}
+		/* A fixed height, with the photo contained inside it: sizing the box to each photo instead
+		   would move everything below it every time the slide changes, so the page would jump as
+		   you swipe. pan-y lets a horizontal drag reach the swipe handler while vertical drags
+		   still scroll the page. The slides keep their inherited absolute stacking -- with the
+		   height settled here, nothing depends on a lazy image having loaded yet. */
+		.essay-photoessay-media { aspect-ratio: 5 / 4; width: 100%; height: auto; max-height: none; touch-action: pan-y; }
+		.photoessay-hint { display: block; margin: -.65rem 0 0; color: var(--color-meta); font-size: .675rem; line-height: 1.5; text-align: center; }
+		.essay-photoessay .essay-body {
+			max-width: none;
+			height: auto;
+			margin: 0;
+			padding: 0;
+			overflow: visible;
+		}
+	}
+</style>

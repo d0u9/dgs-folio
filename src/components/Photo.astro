@@ -1,0 +1,19 @@
+---
+// A photograph at one of the sizes of the site, with the candidates that size offers the browser.
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import { photoWidths, type PhotoSize } from '../lib/images';
+
+interface Props {
+	src: ImageMetadata;
+	/** `full` fills a view, `inline` sits in a reading column, and `thumbnail` in an index grid. */
+	size: PhotoSize;
+	/** How wide the layout draws it. */
+	sizes: string;
+	alt: string;
+	[key: string]: unknown;
+}
+const { src, size, sizes, alt, ...attributes } = Astro.props;
+---
+
+<Image {...attributes} src={src} {...photoWidths(src, size)} sizes={sizes} quality="high" alt={alt} />

@@ -1,0 +1,24 @@
+Layout: {layout}
+
+Next:
+  1. Edit language-independent metadata in index.md. Use "tags" to associate the Writing
+     with a Project or Collection. The public address follows the directory name by default;
+     replace "urlSlug: auto" only when the address must survive a later directory rename.
+     Set the shared source in "link" when both languages should inherit the same URL.
+     Set the shared creation time in "createdAt" when both languages should inherit it.
+  2. Edit the English title, description, language date/source/createdAt, and body in en.md.
+  3. Edit the Chinese title, description, language date/source/createdAt, and body in zh.md.
+  4. To add a shared English/Chinese cover, put a file at:
+
+       images/cover.jpg
+
+     Then replace the default value in this YAML field:
+
+       cover: ./images/cover.jpg
+
+  5. To insert an image in either Markdown body, use:
+
+       ![Describe the photograph](./images/01.jpg)
+
+{photoessay}  6. Change "draft: true" to "draft: false" when ready to publish.
+  7. Review with: git status --short

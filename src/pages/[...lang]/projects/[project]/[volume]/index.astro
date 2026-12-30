@@ -1,0 +1,11 @@
+---
+import ProjectVolume from '../../../../../components/ProjectVolume.astro';
+import { getProjectVolumePaths } from '../../../../../lib/projects';
+import { inBothLanguages } from '../../../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages(getProjectVolumePaths);
+
+const { project, volume, lang } = Astro.props;
+---
+
+<ProjectVolume project={project} volume={volume} lang={lang} />

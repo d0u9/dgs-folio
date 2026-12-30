@@ -1,0 +1,10 @@
+---
+import TagsIndex from '../../../../components/TagsIndex.astro';
+import { inBothLanguages } from '../../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages();
+
+const { lang } = Astro.props;
+---
+
+<TagsIndex scope="journal" lang={lang} />

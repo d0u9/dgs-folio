@@ -1,0 +1,22 @@
+---
+import { tagHref } from '../lib/tags';
+import { type Language, textsFor } from '../lib/locale.mjs';
+interface Props {
+	tags: string[];
+	scope: 'writing' | 'journal';
+	lang: Language;
+	class?: string;
+	[key: string]: unknown;
+}
+const { tags, scope, lang, class: className, ...attributes } = Astro.props;
+const t = textsFor(lang);
+const label = t(scope === 'writing' ? 'tags.writing' : 'tags.journal');
+---
+
+{tags.length > 0 && <nav {...attributes} class:list={['tag-links', className]} aria-label={label}>{tags.map(tag => <a href={tagHref(scope, tag, lang)}>{tag}</a>)}</nav>}
+
+<style>
+	.tag-links { display: flex; flex-wrap: wrap; gap: var(--tag-gap, .35rem .75rem); }
+	.tag-links a { color: var(--color-meta); font-size: var(--tag-font-size, .7rem); line-height: 1.2; }
+	.tag-links a::before { content: '#'; }
+</style>

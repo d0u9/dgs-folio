@@ -1,0 +1,21 @@
+Create a new Journal content bundle.
+
+Usage:
+  {command}
+  {command} YYMMDD-HHMM
+  {command} --help
+
+Arguments:
+  YYMMDD-HHMM  Optional timestamp for a backdated entry. Defaults to now.
+
+Time zone:
+  Read from content/site.config.jsonc. The generated ISO timestamp includes the
+  correct UTC offset, for example +10:00 or +11:00 in Australia/Sydney.
+
+Examples:
+  {command}
+  {command} 260818-1735
+
+The generated bundle contains shared metadata in index.md, language-specific
+titles and content in en.md and zh.md, and an images/ directory. This command needs
+Node and can be run directly, with Bash, or with Zsh.

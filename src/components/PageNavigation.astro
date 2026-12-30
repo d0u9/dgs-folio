@@ -1,0 +1,16 @@
+---
+interface Props {
+	links: { href: string; label: string }[];
+	label: string;
+}
+const { links, label } = Astro.props;
+---
+
+<nav class="page-navigation" aria-label={label}>
+	{links.map(({ href, label }) => <a href={href}>{label}</a>)}
+</nav>
+
+<style>
+	.page-navigation { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-bottom: 1rem; font-size: var(--type-meta); }
+	.page-navigation a { color: var(--color-link-muted); }
+</style>

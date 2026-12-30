@@ -1,0 +1,15 @@
+---
+interface Props {
+	title: string;
+	valueClass?: string;
+	/** Goes to every element, so the scoped styles of the page reach them all. */
+	[key: string]: unknown;
+}
+const { title, valueClass, ...attributes } = Astro.props;
+---
+
+<p {...attributes} class="contact-item">
+	<span {...attributes} class="contact-icon" aria-hidden="true"><slot name="icon" /></span>
+	<span {...attributes} class="contact-title">{title}</span>
+	<span {...attributes} class:list={['contact-value', valueClass]}><slot /></span>
+</p>

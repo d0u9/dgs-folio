@@ -1,0 +1,22 @@
+# Renews the branch `example`, which people clone to start a site: what is in example/, and nothing else.
+name: Example branch
+
+on:
+  push:
+    branches: [master]
+
+concurrency: example-branch
+
+permissions:
+  contents: write
+
+jobs:
+  renew:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # The branch is generated, so a rewritten master replaces it.
+      - run: git push --force origin "$(git subtree split --prefix=example)":refs/heads/example

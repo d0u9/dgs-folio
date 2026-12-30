@@ -1,0 +1,25 @@
+---
+// What is on a page of a book, the same in the bound book and in the reader for a phone.
+import type { ImageMetadata } from 'astro';
+import Photo from './Photo.astro';
+
+interface Props {
+	page: { image?: ImageMetadata; alt?: string; number?: string; eyebrow?: string; title?: string; copy?: string };
+	heading: 'h1' | 'h2';
+	/** Goes to every element, so the scoped styles of the book reach them all. */
+	[key: string]: unknown;
+}
+const { page, heading: Heading, ...attributes } = Astro.props;
+---
+
+{page.image ? (
+	<Photo {...attributes} class="page-image" src={page.image} size="full" sizes="(max-width: 700px) 100vw, 45vw" alt={page.alt ?? ''} />
+) : (
+	<>
+		<span {...attributes} class="page-number">{page.number}</span>
+		{page.eyebrow && <p {...attributes} class="eyebrow">{page.eyebrow}</p>}
+		<Heading {...attributes}>{page.title}</Heading>
+		<p {...attributes} class="copy">{page.copy}</p>
+		<slot />
+	</>
+)}

@@ -1,0 +1,100 @@
+---
+// The text of an essay: ordinary Markdown and the `:::` blocks, on the page of an essay and in the style guide.
+import '@fontsource-variable/noto-serif-sc/wght.css';
+import '../styles/writing-blocks.css';
+import type { Language } from '../lib/locale.mjs';
+
+interface Props {
+	lang: Language;
+	/** Whether the text stands beside a photograph, in type of its own size. */
+	pane?: boolean;
+	[key: string]: unknown;
+}
+const { lang, pane = false, ...attributes } = Astro.props;
+---
+
+<div {...attributes} class:list={['essay-body', { 'is-zh': lang === 'zh', 'is-pane': pane }]}><slot /></div>
+
+<style>
+	.essay-body { max-width: 42rem; margin-inline: auto; font-family: inherit; font-size: clamp(.9375rem, 1vw, 1rem); font-weight: 400; line-height: 1.9; letter-spacing: .012em; text-align: left; }
+	.essay-body.is-zh { max-width: 42rem; letter-spacing: .035em; text-align: left; }
+	.essay-body :global(p) { margin: 0 0 1.5em; }
+	.essay-body.is-zh :global(p) { margin-bottom: 1.5em; }
+	.essay-body :global(blockquote) { margin: clamp(1.25rem, 3vh, 1.75rem) 0; padding: clamp(.55rem, 1vw, .75rem) clamp(1.1rem, 2.5vw, 1.75rem); border-left: .75rem solid var(--color-rule); background: var(--color-surface-soft); color: var(--color-ink); font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", STSong, serif; font-size: 1.02em; font-weight: 400; letter-spacing: .012em; line-height: 1.7; text-align: left; }
+	/* Chinese quotes read as a quieter, tighter block, set further off from the running text. */
+	.essay-body.is-zh :global(blockquote) { margin: clamp(2rem, 5vh, 3rem) 0; letter-spacing: .005em; font-size: .92em; }
+	/* English captions run the list straight on from the line above at the caption's own leading;
+	   the half-line of its own read as a gap. Chinese keeps the shared spacing. */
+	.essay-body:not(.is-zh) :global(.essay-image-caption .essay-caption-list) { margin-top: 0; }
+	/* Chinese keeps a hairline of separation there, but well under half a line. */
+	.essay-body.is-zh :global(.essay-image-caption .essay-caption-list) { margin-top: .06em; }
+	/* Lists carry short lines, so they sit smaller and tighter than the paragraphs around them.
+	   Body lists only: a caption list is part of the caption and keeps the caption's own type. */
+	.essay-body.is-zh :global(:is(ul, ol):not(.essay-image-caption *)) { font-size: .92em; line-height: 1.65; }
+	.essay-body.is-zh :global(:is(ul, ol):not(.essay-image-caption *) li + li) { margin-top: .3em; }
+	/* Two lists in a row are two separate blocks; without this the item spacing runs them together
+	   as one long list. Direct children only, so captions and the essay-* blocks keep their own
+	   spacing. */
+	.essay-body > :global(:is(ul, ol) + :is(ul, ol)) { margin-top: 2em; }
+	.essay-body :global(blockquote p) { margin: 0; }
+	.essay-body :global(blockquote p + p) { margin-top: .9em; }
+	/* The Chinese paragraph rule above is more specific than `blockquote p`, so without this the
+	   quote keeps a paragraph's bottom margin and gains an empty band under its last line. */
+	.essay-body.is-zh :global(blockquote p) { margin-bottom: 0; }
+	.essay-body :global(blockquote blockquote) { margin: clamp(.8rem, 1.5vw, 1rem) 0 0 clamp(.9rem, 2vw, 1.35rem); padding: clamp(.5rem, 1vw, .65rem) clamp(1rem, 2vw, 1.25rem); font: inherit; }
+	/* Scoped paragraph rules below outrank the shared stylesheet, so the block edges are restated
+	   here the same way the blockquote rules are. */
+	.essay-body :global(:is(.essay-poem, .essay-lead, .essay-epigraph, .essay-aside, .essay-comp-note, .essay-image-caption, .essay-center) p) { margin: 0; }
+	.essay-body :global(:is(.essay-poem, .essay-lead, .essay-epigraph, .essay-aside, .essay-comp-note, .essay-image-caption, .essay-center) p + p) { margin-top: 1lh; }
+	.essay-body.is-zh :global(:is(.essay-poem, .essay-lead, .essay-epigraph, .essay-aside, .essay-comp-note, .essay-image-caption, .essay-center) p) { margin-bottom: 0; }
+	/* Body headings arrive with the browser's own margins, which are too tight to separate one
+	   section from the end of the last. The space above a heading belongs to it, so it stays
+	   noticeably larger than the space below. */
+	.essay-body :global(h1) { margin: 3.1em 0 .9em; }
+	/* In-page ToC links land below the sticky site header, with enough space left for the section
+	   title to read as a heading rather than touching the browser edge. */
+	.essay-body :global(h1[id]) { scroll-margin-top: calc(var(--site-header-height, 3.6rem) + 2rem); }
+	.essay-body :global(h2) { margin: 2.1em 0 .9em; }
+	.essay-body :global(h3) { margin: 1.7em 0 .8em; }
+	.essay-body :global(h4) { margin: 1.5em 0 .75em; }
+	/* Ordinary Markdown only: reusable colon blocks retain their own hierarchy and metrics. */
+	.essay-body > :global(h1) { margin: 2.4em 0 .75em; font-size: 1.6em; font-weight: 550; line-height: 1.4; }
+	.essay-body > :global(h2) { margin: 1.9em 0 .75em; font-size: 1.3em; font-weight: 550; line-height: 1.45; }
+	.essay-body > :global(h3) { margin: 1.65em 0 .65em; font-size: 1.12em; font-weight: 550; line-height: 1.5; }
+	.essay-body > :global(h4) { margin: 1.5em 0 .65em; font-size: 1em; font-weight: 600; line-height: 1.5; }
+	.essay-body > :global(blockquote), .essay-body.is-zh > :global(blockquote) { margin: 1.75em 0; padding: .45rem 1.25rem; border-left: 2px solid var(--color-rule); background: transparent; }
+	.essay-body > :global(:is(h1, h2, h3, h4):first-child) { margin-top: 0; }
+	.essay-body :global(hr) { height: 1px; margin: clamp(2rem, 5vh, 3rem) 0; border: 0; background: var(--color-rule-soft); }
+	.essay-body :global(:not(pre) > code) { padding: .12em .35em; border-radius: 2px; background: var(--color-surface-soft); color: var(--color-ink); font-family: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: .88em; }
+	.essay-body :global(pre) { overflow-x: auto; margin: clamp(1.5rem, 4vh, 2.25rem) 0; padding: 1rem 1.15rem; border: 1px solid var(--color-rule-soft); background: var(--color-surface-soft) !important; color: var(--color-ink) !important; font-family: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: .9em; line-height: 1.7; }
+	.essay-body :global(pre code) { background: transparent !important; color: inherit !important; font: inherit; }
+	.essay-body :global(img) { display: block; width: auto; max-width: min(100%, 36rem); height: auto; max-height: 70svh; margin: clamp(2rem, 6vh, 4rem) auto; object-fit: contain; }
+	/* Balance Chinese running text with the English optical size on a desktop. Direct children are
+	   ordinary Markdown body copy; paragraphs and lists inside ::: colon blocks are deliberately
+	   excluded so every reusable block keeps its established typography. */
+	@media (min-width: 901px) {
+		.essay-body.is-zh:not(.is-pane) > :global(p) { font-size: 1rem; line-height: 1.95; }
+		.essay-body.is-zh:not(.is-pane) > :global(:is(ul, ol):not(.essay-image-caption *)) { font-size: 1rem; line-height: 1.75; }
+	}
+	@media (max-width: 900px) {
+		.essay-body { max-width: 38rem; font-size: clamp(1rem, 1.05vw, 1.0625rem); letter-spacing: .012em; }
+		/* The mobile landing position also clears the Writing toolbar and the collapsed sticky ToC
+		   row that remains beneath it after a chapter is selected. */
+		.essay-body :global(h1[id]) { scroll-margin-top: calc(var(--toolbar-top) + var(--writing-toolbar-min-height, var(--toolbar-min-height)) + 4rem); }
+		.essay-body.is-zh { max-width: 38rem; letter-spacing: .03em; }
+		/* The body type grows at this breakpoint; keep Chinese poems at their desktop size.
+		   Their font family continues to come from the shared poem rule. */
+		.essay-body.is-zh :global(.essay-poem) {
+			font-family: "Noto Serif SC Variable", "Songti SC", STSong, serif;
+			font-size: .9rem;
+		}
+	}
+	/* Phone body copy follows the same English/Chinese optical balance as the Writing index.
+	   Direct children keep every ::: colon block outside this adjustment. */
+	@media (max-width: 700px) {
+		/* A bare address is one long word: unbroken, it makes the whole page scroll sideways. */
+		.essay-body > :global(:is(p, ul, ol, blockquote) a) { overflow-wrap: anywhere; }
+		.essay-body.is-zh:not(.is-pane) > :global(p) { font-size: 1.0625rem; line-height: 1.92; }
+		.essay-body.is-zh:not(.is-pane) > :global(:is(ul, ol):not(.essay-image-caption *)) { font-size: 1rem; line-height: 1.75; }
+	}
+</style>

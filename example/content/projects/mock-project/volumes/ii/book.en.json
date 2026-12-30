@@ -1,0 +1,41 @@
+{
+  "project": {
+    "title": "Field Notes — Mock Project",
+    "description": "A fictional volume containing placeholder photographs."
+  },
+  "cover": {
+    "type": "text",
+    "style": "cover",
+    "eyebrow": "Fictional photographic study",
+    "title": "Field Notes",
+    "copy": "Mock content"
+  },
+  "pages": [
+    {
+      "left": { "type": "blank" },
+      "right": { "type": "photo", "src": "20260323-1.jpg", "alt": "Fictional mock project photograph 1" }
+    },
+    {
+      "left": { "type": "text", "number": "02", "title": "First light", "copy": "A place for the story behind the image." },
+      "right": { "type": "photo", "src": "20260415-2.jpg", "alt": "Fictional mock project photograph 2" }
+    },
+    {
+      "left": { "type": "text", "number": "04", "title": "Passing through", "copy": "A quiet interval in the sequence." },
+      "right": { "type": "photo", "src": "20260414-3.jpg", "alt": "Fictional mock project photograph 3" }
+    },
+    {
+      "left": { "type": "text", "number": "06", "title": "In between", "copy": "The project continues from one image to the next." },
+      "right": { "type": "photo", "src": "20260413-4.jpg", "alt": "Fictional mock project photograph 4" }
+    },
+    {
+      "left": { "type": "text", "number": "08", "title": "Afterward", "copy": "A place for closing notes or another image." },
+      "right": { "type": "photo", "src": "20260412-5.jpg", "alt": "Fictional mock project photograph 5" }
+    }
+  ],
+  "backCover": {
+    "type": "text",
+    "style": "back-cover",
+    "title": "Field Notes",
+    "copy": "Fictional mock project"
+  }
+}

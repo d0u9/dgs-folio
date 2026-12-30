@@ -1,0 +1,52 @@
+---
+import EditorialPage from '../../../layouts/EditorialPage.astro';
+import { sectionDescription } from '../../../lib/site-config';
+import { getCollection } from 'astro:content';
+import { getWritingTranslation, isArchived, sortWriting, writingHref } from '../../../lib/writing';
+import { languagePrefix, textsFor } from '../../../lib/locale.mjs';
+import LocalizedDate from '../../../components/LocalizedDate.astro';
+import { inBothLanguages } from '../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages();
+
+const { lang } = Astro.props;
+const prefix = languagePrefix(lang);
+const t = textsFor(lang);
+const archived = (await getCollection('writing', isArchived)).sort(sortWriting);
+---
+
+<EditorialPage
+	title={t('writing.archive')}
+	description={sectionDescription('writingArchive', lang)}
+	current="writing"
+	lang={lang}
+	noindex
+	navigation={{ label: t('writing.navigation'), links: [{ href: `${prefix}/writing/`, label: t('back.writing') }] }}
+	heading={{ title: t('writing.archiveHeading'), variant: 'stack', description: t('writing.archiveDescription') }}
+>
+	{archived.length === 0 ? (
+		<p class="empty-note">{t('writing.archiveEmpty')}</p>
+	) : (
+		<ul class="archive-list">
+			{archived.map((entry) => (
+				<li>
+					<a href={writingHref(entry, lang)}>{getWritingTranslation(entry, lang).frontmatter.title}</a>
+					<LocalizedDate value={entry.data.date} lang={lang} />
+				</li>
+			))}
+		</ul>
+	)}
+</EditorialPage>
+
+<style>
+	.archive-list { margin: 0; padding: 0; list-style: none; }
+	.archive-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5rem; padding: .95rem 0; border-bottom: 1px solid var(--color-rule-soft); }
+	.archive-list a { font-size: 1rem; line-height: 1.35; }
+	.archive-list :global(time) { flex: 0 0 auto; color: var(--color-faint); font-size: var(--type-meta); letter-spacing: .04em; }
+	@media (hover: hover) { .archive-list a:hover { text-decoration: underline; text-underline-offset: .3em; } }
+	@media (max-width: 700px) {
+		.archive-list li { padding: 1rem 0; }
+		.archive-list a { font-size: 1.075rem; line-height: 1.4; }
+	}
+	@media (max-width: 600px) { .archive-list li { align-items: flex-start; flex-direction: column; gap: .35rem; } }
+</style>

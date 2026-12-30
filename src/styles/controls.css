@@ -1,0 +1,6 @@
+/* Shared interaction feedback; photograph and book geometry stay with their page layouts. */
+:where(a, button, summary):focus-visible { outline: 2px solid var(--color-link-muted); outline-offset: 4px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; white-space: nowrap; clip-path: inset(50%); border: 0; }
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}

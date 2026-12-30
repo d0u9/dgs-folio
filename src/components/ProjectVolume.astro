@@ -1,0 +1,377 @@
+---
+import BaseHead from './BaseHead.astro';
+import BookPage from './BookPage.astro';
+import LanguageSwitch from './LanguageSwitch.astro';
+import Photo from './Photo.astro';
+import SiteMeta from './SiteMeta.astro';
+import '../styles/tokens.css';
+import '../styles/controls.css';
+import siteConfig from '../lib/site-config';
+import { projectHref, type Project, type ProjectVolume } from '../lib/projects';
+import { type Language, languagePrefix, textsFor } from '../lib/locale.mjs';
+
+interface Props {
+	project: Project;
+	volume: ProjectVolume;
+	lang: Language;
+}
+
+const { project, volume, lang } = Astro.props;
+const t = textsFor(lang);
+const homeHref = `${languagePrefix(lang)}/`;
+const sourceBook = volume.books[lang] ?? volume.books.en ?? volume.books.zh;
+if (!sourceBook) throw new Error(`Volume ${volume.slug} of project ${project.directory} has no book file`);
+
+// The project supplies the running title so a book file only has to carry its own pages.
+const projectName = project.navLabel[lang];
+const volumeHref = (language: Language) => `${projectHref(project, language)}${volume.slug}/`;
+const book = volume.label ? {
+	...sourceBook,
+	project: { ...sourceBook.project, title: `${projectName}, ${volume.label}` },
+	cover: { ...sourceBook.cover, eyebrow: volume.label, title: projectName },
+	backCover: { ...sourceBook.backCover, title: `${projectName}, ${volume.label}` },
+} : sourceBook;
+
+const resolveContent = (content) => {
+	if (content.type !== 'photo') {
+		const type = content.style ?? (content.type === 'text' ? 'page' : content.type);
+		return { ...content, type };
+	}
+	const image = volume.images.get(content.src);
+	if (!image) throw new Error(`Missing image for ${project.directory} volume ${volume.slug}: ${content.src}`);
+	return { ...content, image };
+};
+
+const spreads = book.pages.map((spread) => ({
+	left: resolveContent(spread.left),
+	right: resolveContent(spread.right),
+}));
+const cover = resolveContent(book.cover);
+const backCover = resolveContent(book.backCover);
+const sheets = [
+	{ front: cover, back: spreads[0].left },
+	...spreads.map((spread, index) => ({
+		front: spread.right,
+		back: spreads[index + 1]?.left ?? backCover,
+	})),
+];
+const mobilePages = [cover, ...spreads.flatMap((spread) => [spread.left, spread.right]).filter((page) => page.type !== 'blank'), backCover];
+// What the reader is told at each position, from the closed cover to the end. The script only picks one.
+const bookStatuses = [t('volume.start'), ...spreads.map((_, index) => t('volume.spread', { current: index + 1, total: spreads.length })), t('volume.end')];
+const mobileStatuses = mobilePages.map((_, index) => {
+	if (index === 0) return t('volume.mobileStart');
+	if (index === mobilePages.length - 1) return t('volume.mobileEnd');
+	return t('volume.mobilePage', { current: index, total: mobilePages.length - 2 });
+});
+const photos = spreads.flatMap((spread) => [spread.left, spread.right]).filter((page) => page.type === 'photo');
+---
+
+<!doctype html>
+<html lang={lang}>
+	<head>
+		<BaseHead />
+		<SiteMeta pageTitle={`${book.project.title} — ${siteConfig.site.name}`} description={book.project.description} lang={lang} image={photos[0]?.image} />
+		<title>{book.project.title} — {siteConfig.site.name}</title>
+	</head>
+	<body>
+		<header>
+			<nav class="header-left" aria-label={t('volume.navigation')}>
+				<a href={homeHref} aria-label={t('back.homeLabel')}>{t('back.home')}</a>
+			</nav>
+			<div class="header-right">
+				<a class="site-home" href={homeHref} aria-label={t('volume.homeLabel')}>{siteConfig.site.name}</a>
+				<a class="mobile-home" href={homeHref}>{t('volume.home')}</a>
+				<LanguageSwitch lang={lang} paths={{ en: volumeHref('en'), zh: volumeHref('zh') }} />
+			</div>
+		</header>
+		<main data-main>
+			<div class="book-wrap">
+				<div class="book" data-book data-current="0" data-total={sheets.length} data-statuses={JSON.stringify(bookStatuses)}>
+					{sheets.map((sheet, index) => (
+						<div class="sheet" data-sheet={index} style={`--sheet: ${index}`}>
+							<article class:list={['face', sheet.front.type]}>
+								<BookPage page={sheet.front} heading="h1">
+									{sheet.front.type === 'cover' && <span class="open-hint">{t('volume.openHint')}</span>}
+								</BookPage>
+							</article>
+							<article class:list={['face', 'back', sheet.back.type]}>
+								<BookPage page={sheet.back} heading="h2" />
+							</article>
+						</div>
+					))}
+					<button class="turn-zone previous" type="button" data-previous aria-label={t('volume.previousPage')}></button>
+					<button class="turn-zone next" type="button" data-next data-open-label={t('volume.open')} data-turn-label={t('volume.nextPage')} aria-label={t('volume.open')}></button>
+				</div>
+			</div>
+
+			<div class="mobile-reader" data-mobile-reader data-current="0" data-total={mobilePages.length} data-statuses={JSON.stringify(mobileStatuses)}>
+				{mobilePages.map((page, index) => (
+					<article class:list={['mobile-page', page.type]} data-mobile-page={index}>
+						<BookPage page={page} heading={index === 0 ? 'h1' : 'h2'} />
+					</article>
+				))}
+				<button class="mobile-zone mobile-previous" type="button" data-mobile-previous aria-label={t('volume.mobilePrevious')}></button>
+				<button class="mobile-zone mobile-next" type="button" data-mobile-next aria-label={t('volume.mobileNext')}></button>
+			</div>
+
+			<p class="reader-status desktop-instructions" data-status aria-live="polite">{t('volume.start')}</p>
+			<p class="reader-status mobile-instructions" data-mobile-status aria-live="polite">{t('volume.mobileStart')}</p>
+
+			<section class="index-grid" aria-label={t('volume.imageIndex', { title: book.project.title })}>
+				{photos.map((photo, index) => (
+					<figure>
+						<button type="button" class="index-image" data-photo-index={index} aria-label={t('volume.openPhotograph', { number: index + 1 })}>
+							<Photo src={photo.image} size="full" sizes="(max-width: 700px) 100vw, 45vw" alt={photo.alt} />
+						</button>
+						<figcaption>{String(index + 1).padStart(2, '0')}</figcaption>
+					</figure>
+				))}
+			</section>
+		</main>
+
+		<aside class="project-info" aria-label={t('volume.information')}>
+			<h1>{book.project.title}</h1>
+			<nav aria-label={t('volume.view')}>
+				<button type="button" class="is-active" data-view="book" aria-pressed="true">{t('volume.book')}</button>
+				<span aria-hidden="true">/</span>
+				<button type="button" data-view="index" aria-pressed="false">{t('volume.index')}</button>
+			</nav>
+		</aside>
+
+		<script>
+			const book = document.querySelector('[data-book]');
+			const previous = document.querySelector('[data-previous]');
+			const next = document.querySelector('[data-next]');
+			const status = document.querySelector('[data-status]');
+			const sheets = [...document.querySelectorAll('[data-sheet]')];
+			const mobileReader = document.querySelector('[data-mobile-reader]');
+			const mobilePrevious = document.querySelector('[data-mobile-previous]');
+			const mobileNext = document.querySelector('[data-mobile-next]');
+			const mobileStatus = document.querySelector('[data-mobile-status]');
+			const mobilePages = [...document.querySelectorAll('[data-mobile-page]')];
+			const mobileQuery = window.matchMedia('(max-width: 700px)');
+			const main = document.querySelector('[data-main]');
+			const viewButtons = [...document.querySelectorAll('[data-view]')];
+			const indexImages = [...document.querySelectorAll('[data-photo-index]')];
+			const setView = (view) => {
+				if (!(main instanceof HTMLElement)) return;
+				const showIndex = view === 'index';
+				main.classList.toggle('index-mode', showIndex);
+				viewButtons.forEach((item) => {
+					const active = item instanceof HTMLElement && item.dataset.view === view;
+					item.classList.toggle('is-active', active);
+					item.setAttribute('aria-pressed', String(active));
+				});
+			};
+
+			viewButtons.forEach((button) => {
+				button.addEventListener('click', () => {
+					if (!(button instanceof HTMLButtonElement)) return;
+					setView(button.dataset.view === 'index' ? 'index' : 'book');
+					if (button.dataset.view === 'index') window.scrollTo({ top: 0 });
+				});
+			});
+
+			indexImages.forEach((button) => {
+				button.addEventListener('click', () => {
+					if (!(button instanceof HTMLElement)) return;
+					setView('book');
+					document.dispatchEvent(new CustomEvent('open-book-photo', { detail: Number(button.dataset.photoIndex) }));
+				});
+			});
+			// The book and the reader for a phone turn their pages alike. `last` is the last position there is,
+			// `photoAt` the position that shows a photograph, and `show` draws a position.
+			const bindReader = ({ root, back, forward, says, last, isShown, photoAt, show }) => {
+				const statuses = JSON.parse(root.dataset.statuses ?? '[]');
+				const total = Number(root.dataset.total);
+				let current = 0;
+				const turnTo = (position) => {
+					if (position < 0 || position > last) return;
+					current = position;
+					root.dataset.current = String(current);
+					back.disabled = current === 0;
+					forward.disabled = current === last;
+					says.textContent = statuses[current];
+					show(current);
+				};
+				back.addEventListener('click', () => turnTo(current - 1));
+				forward.addEventListener('click', () => turnTo(current + 1));
+				document.addEventListener('open-book-photo', (event) => {
+					if (event instanceof CustomEvent) turnTo(Math.min(photoAt(Number(event.detail)), total - 1));
+				});
+				document.addEventListener('keydown', (event) => {
+					if (!isShown()) return;
+					if (event.key === 'ArrowLeft') turnTo(current - 1);
+					if (event.key === 'ArrowRight') turnTo(current + 1);
+				});
+				turnTo(0);
+			};
+
+			if (book instanceof HTMLElement && previous instanceof HTMLButtonElement && next instanceof HTMLButtonElement && status) {
+				const total = Number(book.dataset.total);
+				bindReader({
+					root: book, back: previous, forward: next, says: status,
+					// One position more than there are sheets: the book closed on its back.
+					last: total,
+					isShown: () => !mobileQuery.matches,
+					photoAt: (index) => index + 1,
+					show: (current) => {
+						book.classList.toggle('is-open', current > 0 && current < total);
+						book.classList.toggle('is-finished', current === total);
+						sheets.forEach((sheet, index) => {
+							const turned = index < current;
+							sheet.classList.toggle('is-turned', turned);
+							if (sheet instanceof HTMLElement) sheet.style.zIndex = String(turned ? index + 1 : total - index);
+						});
+						next.setAttribute('aria-label', (current === 0 ? next.dataset.openLabel : next.dataset.turnLabel) ?? '');
+					},
+				});
+			}
+
+			if (mobileReader instanceof HTMLElement && mobilePrevious instanceof HTMLButtonElement && mobileNext instanceof HTMLButtonElement && mobileStatus) {
+				bindReader({
+					root: mobileReader, back: mobilePrevious, forward: mobileNext, says: mobileStatus,
+					last: Number(mobileReader.dataset.total) - 1,
+					isShown: () => mobileQuery.matches,
+					photoAt: (index) => index * 2 + 1,
+					show: (current) => mobilePages.forEach((page, index) => page.classList.toggle('is-current', index === current)),
+				});
+			}
+		</script>
+	</body>
+</html>
+
+<style>
+	:root { --book-cover: #222923; --book-lettering: #e9e2d2; --book-focus: #d56c32; color-scheme: light; font-family: Arial, Helvetica, sans-serif; background: var(--color-surface); color: var(--color-ink); }
+	* { box-sizing: border-box; }
+	body { margin: 0; min-width: 320px; min-height: 100svh; background: var(--color-surface); }
+	header { position: fixed; z-index: 90; inset: 0 0 auto; height: 4.75rem; display: flex; justify-content: space-between; align-items: flex-start; padding: 1.25rem 1.5rem; background: var(--color-surface); border-bottom: 1px solid rgb(0 0 0 / .08); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+	.header-left { display: flex; align-items: center; gap: 1.25rem; }
+	.header-right { display: flex; align-items: center; gap: 1.25rem; }
+	.mobile-home { display: none; }
+	.language-switch { display: flex; align-items: center; gap: .45rem; }
+	.language-switch a { border-bottom: 1px solid transparent; }
+	.language-switch a[aria-current] { border-bottom-color: currentColor; text-decoration: none; }
+	a { color: inherit; text-decoration: none; }
+	main { min-height: 100svh; display: grid; place-content: center; justify-items: center; padding: 5rem 1rem 1rem; overflow: hidden; }
+	.book-wrap {
+		width: min(calc(100vw - 2rem), calc((100svh - 6rem) * 2));
+		height: min(calc(100svh - 6rem), calc((100vw - 2rem) / 2));
+	}
+	.book { position: relative; width: 50%; height: 100%; margin-left: 50%; filter: drop-shadow(0 12px 18px rgb(0 0 0 / .16)); }
+	.book.is-open { transform: none; }
+	.book.is-finished { transform: translateX(50%); }
+	.book.is-open::after {
+		content: '';
+		position: absolute;
+		z-index: 40;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		width: 22px;
+		transform: translateX(-50%);
+		background: linear-gradient(90deg, transparent, rgb(0 0 0 / .12) 47%, rgb(0 0 0 / .2) 50%, rgb(0 0 0 / .07) 53%, transparent);
+		pointer-events: none;
+	}
+	.sheet { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; }
+	.sheet.is-turned { transform: rotateY(-180deg); }
+	.face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; padding: clamp(1.5rem, 4vw, 4rem); background: var(--color-surface); display: flex; flex-direction: column; }
+	.face.photo { padding: 8% 7%; }
+	.page-image { display: block; width: 100%; height: 100%; object-fit: contain; }
+	.back { transform: rotateY(180deg); }
+	.cover, .back-cover { background: var(--book-cover); color: var(--book-lettering); }
+	.cover { justify-content: flex-end; }
+	.cover h1 { max-width: 7ch; margin: .25rem 0; font-family: Georgia, serif; font-size: clamp(2.8rem, 7vw, 7rem); font-weight: 400; line-height: .85; letter-spacing: 0; }
+	.eyebrow, .open-hint, .page-number { font-size: clamp(.6rem, 1vw, .75rem); letter-spacing: .12em; text-transform: uppercase; }
+	.open-hint { margin-top: 2.5rem; opacity: .65; }
+	.page h1, .page h2 { margin: auto 0 1rem; font-family: Georgia, serif; font-size: clamp(1.8rem, 4vw, 4.5rem); font-weight: 400; line-height: .95; letter-spacing: 0; }
+	.back.page { align-items: center; justify-content: center; text-align: center; }
+	.back.page h2 { margin: 0 0 .35rem; font-family: Arial, Helvetica, sans-serif; font-size: clamp(.58rem, .65vw, .72rem); font-weight: 400; line-height: 1.35; letter-spacing: .025em; }
+	.back.page .copy { max-width: 24rem; font-size: clamp(.55rem, .6vw, .68rem); line-height: 1.45; opacity: .68; }
+	.page-number { margin-left: auto; }
+	.back .page-number { position: absolute; left: clamp(1.5rem, 4vw, 4rem); bottom: clamp(1.5rem, 4vw, 4rem); margin: 0; font-size: .58rem; font-weight: 400; letter-spacing: .08em; opacity: .32; }
+	.copy { max-width: 30rem; margin: 0; font-size: clamp(.75rem, 1.2vw, 1rem); line-height: 1.5; }
+	.inside { background: var(--color-surface); }
+	.back-cover { justify-content: flex-end; }
+	.back-cover h2 { font-family: Georgia, serif; font-weight: 400; }
+	.turn-zone { position: absolute; z-index: 50; top: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+	.turn-zone.previous { right: 100%; }
+	.turn-zone.next { left: 0; }
+	.book:not(.is-open):not(.is-finished) .previous, .turn-zone:disabled { pointer-events: none; cursor: default; }
+	.turn-zone:focus-visible { outline: 3px solid var(--book-focus); outline-offset: 4px; }
+	.reader-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+	.project-info { position: fixed; z-index: 100; top: .9rem; left: 50%; width: max-content; max-width: 40vw; transform: translateX(-50%); text-align: center; font-size: clamp(.72rem, .85vw, .9rem); line-height: 1.3; }
+	.project-info h1 { margin: 0 0 .4rem; font-size: inherit; font-weight: 700; }
+	.project-info nav { display: flex; align-items: center; justify-content: center; gap: .7rem; font-size: 1em; }
+	.project-info button { padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+	.project-info button.is-active { border-bottom-color: currentColor; }
+	.project-info button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+	.index-grid {
+		display: none;
+		width: 100%;
+		margin-left: 0;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: clamp(1rem, 2.5vw, 2.5rem);
+		padding: 6rem clamp(1rem, 3vw, 3rem) 4rem;
+	}
+	.index-grid figure { margin: 0; align-self: center; }
+	.index-image { position: relative; display: block; width: 100%; aspect-ratio: 5 / 4; padding: 0; overflow: hidden; border: 0; background: transparent; cursor: pointer; }
+	.index-image:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 4px; }
+	.index-grid img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+	.index-grid figcaption { margin-top: .5rem; font-size: .7rem; letter-spacing: .1em; }
+	main.index-mode { display: block; padding: 0; overflow: visible; }
+	main.index-mode .book-wrap,
+	main.index-mode .mobile-reader,
+	main.index-mode .reader-status { display: none; }
+	main.index-mode .index-grid { display: grid; }
+	.mobile-reader, .mobile-instructions { display: none; }
+	@media (min-width: 701px) and (max-width: 1100px) {
+		.index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	}
+	@media (min-width: 1101px) and (max-width: 1500px) {
+		.index-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	}
+	@media (max-width: 700px) {
+		header { height: 6.25rem; padding: 1rem; }
+		.site-home { display: none; }
+		.mobile-home { display: inline; }
+		main { display: grid; place-content: center; justify-items: center; padding: 7rem .5rem 1rem; }
+		.project-info { top: 3.5rem; left: 50%; width: max-content; max-width: calc(100vw - 2rem); font-size: .75rem; }
+		.project-info h1 { margin-bottom: .25rem; }
+		.project-info nav { gap: .75rem; }
+		.index-grid { width: 100%; margin-left: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; padding: 7rem .5rem 3rem; }
+		.book-wrap, .desktop-instructions { display: none; }
+		.mobile-reader {
+			position: relative;
+			display: block;
+			width: min(calc(100vw - 1rem), calc(100svh - 7rem));
+			aspect-ratio: 1;
+			filter: drop-shadow(0 10px 16px rgb(0 0 0 / .16));
+		}
+		.mobile-page {
+			position: absolute;
+			inset: 0;
+			display: none;
+			flex-direction: column;
+			overflow: hidden;
+			padding: clamp(1.25rem, 7vw, 3rem);
+			background: var(--color-surface);
+		}
+		.mobile-page.photo { padding: 8% 7%; }
+		.mobile-page.is-current { display: flex; }
+		.mobile-page.cover, .mobile-page.back-cover { background: var(--book-cover); color: var(--book-lettering); justify-content: flex-end; }
+		.mobile-page h1, .mobile-page h2 { margin: auto 0 1rem; font-family: Georgia, serif; font-size: clamp(2rem, 10vw, 4rem); font-weight: 400; line-height: .9; letter-spacing: 0; }
+		.mobile-page.cover h1 { margin: .25rem 0; }
+		.mobile-zone { position: absolute; z-index: 10; top: 0; bottom: 0; width: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; }
+		.mobile-previous { left: 0; }
+		.mobile-next { right: 0; }
+		.mobile-zone:disabled { pointer-events: none; }
+		.mobile-zone:focus-visible { outline: 3px solid var(--book-focus); outline-offset: -3px; }
+		.mobile-instructions { display: block; }
+	}
+	@media (hover: hover) {
+		.language-switch a:hover { border-bottom-color: currentColor; text-decoration: none; }
+		a:hover { text-decoration: underline; text-underline-offset: .25em; }
+		.project-info button:hover { border-bottom-color: currentColor; }
+	}
+</style>

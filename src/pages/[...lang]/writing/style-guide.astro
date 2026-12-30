@@ -1,0 +1,9 @@
+---
+import WritingStyleGuide from '../../../components/WritingStyleGuide.astro';
+import { inBothLanguages } from '../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages();
+
+const { lang } = Astro.props;
+---
+<WritingStyleGuide lang={lang} />

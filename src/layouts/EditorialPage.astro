@@ -1,0 +1,32 @@
+---
+// A page of the site that opens with a heading: a section, a tag, an archive or an index.
+import type { ComponentProps } from 'astro/types';
+import PageHeading from '../components/PageHeading.astro';
+import PageNavigation from '../components/PageNavigation.astro';
+import SiteLayout from './SiteLayout.astro';
+
+type Site = ComponentProps<typeof SiteLayout>;
+interface Props {
+	title: string;
+	description: string;
+	current?: Site['current'];
+	lang: Site['lang'];
+	noindex?: boolean;
+	heading: ComponentProps<typeof PageHeading>;
+	/** The links above the heading, on a page that lies below another one. */
+	navigation?: ComponentProps<typeof PageNavigation>;
+	/** Whether the page ends in a list, which leaves more air under it. */
+	listing?: boolean;
+	class?: string;
+	[key: string]: unknown;
+}
+const { title, description, current, lang, noindex, heading, navigation, listing = false, class: className, ...attributes } = Astro.props;
+---
+
+<SiteLayout title={title} description={description} current={current} lang={lang} noindex={noindex}>
+	<section {...attributes} class:list={['page-shell', { 'page-shell--listing': listing }, className, 'editorial-page']}>
+		{navigation && <PageNavigation {...navigation} />}
+		<PageHeading {...heading} />
+		<slot />
+	</section>
+</SiteLayout>

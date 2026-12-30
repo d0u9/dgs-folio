@@ -1,0 +1,18 @@
+Next:
+  1. Edit shared metadata in index.md.
+  2. Add each language title (optional) and body in en.md and zh.md.
+  3. Add photographs to images/.
+  4. With "images: auto", every supported image in
+     images/ is included automatically, sorted alphabetically by filename.
+
+     To choose images or control their order, list them explicitly:
+
+     images:
+       - ./images/test1.jpg
+       - ./images/test2.jpg
+
+     To show no images even when the folder contains files, use:
+
+     images: []
+
+  5. Review with: git status --short

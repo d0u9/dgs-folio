@@ -1,0 +1,61 @@
+---
+// Canonical, language pairing, and share metadata. Shared by SiteLayout and the finished-volume
+// pages, which build their own <html> and would otherwise drift out of sync.
+import type { ImageMetadata } from 'astro';
+import siteConfig from '../lib/site-config';
+import { sharePhotoSrc } from '../lib/images';
+import { buildStructuredData, type PageSchema } from '../lib/structured-data';
+import { type Language, languagePaths, localeTag } from '../lib/locale.mjs';
+import SiteAnalytics from './SiteAnalytics.astro';
+
+interface Props {
+	pageTitle: string;
+	description: string;
+	lang: Language;
+	noindex?: boolean;
+	image?: ImageMetadata;
+	/** The page's own title, without the site name. Only structured data needs it undecorated. */
+	title?: string;
+	/** What this page stands for. Without it the page makes no JSON-LD claim at all. */
+	schema?: PageSchema;
+}
+
+const { pageTitle, description, lang, noindex = false, image, title, schema } = Astro.props;
+const path = Astro.url.pathname;
+const { en: englishPath, zh: chinesePath } = languagePaths(path);
+const absolute = (target: string) => new URL(target, Astro.site).href;
+const canonical = absolute(path);
+// A page shared without a preview image wastes the best thing it has.
+const shareImage = image ? absolute(await sharePhotoSrc(image)) : undefined;
+// A noindex page is one search engines are asked to ignore, so describing it to them is wasted.
+const structuredData = noindex ? undefined : buildStructuredData(schema, {
+	url: canonical,
+	origin: absolute('/'),
+	title: title ?? pageTitle,
+	description,
+	imageUrl: shareImage,
+	lang,
+});
+---
+
+<meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+<link rel="canonical" href={canonical} />
+{/* The two language versions are one page, so pair them instead of letting them compete. */}
+<link rel="alternate" hreflang="en" href={absolute(englishPath)} />
+<link rel="alternate" hreflang="zh" href={absolute(chinesePath)} />
+<link rel="alternate" hreflang="x-default" href={absolute(englishPath)} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={siteConfig.site.name} />
+<meta property="og:locale" content={localeTag(lang).replace('-', '_')} />
+<meta property="og:title" content={pageTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+{shareImage && <meta property="og:image" content={shareImage} />}
+<meta name="twitter:card" content={shareImage ? 'summary_large_image' : 'summary'} />
+<meta name="twitter:title" content={pageTitle} />
+<meta name="twitter:description" content={description} />
+{shareImage && <meta name="twitter:image" content={shareImage} />}
+{structuredData && <script type="application/ld+json" set:html={JSON.stringify(structuredData)} is:inline />}
+{/* Last in the head: measurement is the least important thing on the page. */}
+<SiteAnalytics />

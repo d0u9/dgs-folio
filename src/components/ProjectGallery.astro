@@ -1,0 +1,118 @@
+---
+import PhotoCaption from './PhotoCaption.astro';
+import { projectHref, type Project } from '../lib/projects';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import Photo from './Photo.astro';
+import PhotoWarmup from './PhotoWarmup.astro';
+import GalleryToolbar from './GalleryToolbar.astro';
+import PhotoCounter from './PhotoCounter.astro';
+import PhotoZones from './PhotoZones.astro';
+import { fullPhotoSizes } from '../lib/images';
+import { getPhotoSlug } from '../lib/collection';
+import { type Language, textsFor } from '../lib/locale.mjs';
+
+interface Props {
+	project: Project;
+	lang: Language;
+	/** Index of the photograph to show. Without it the page is the thumbnail index. */
+	photoIndex?: number;
+}
+
+const { project, lang, photoIndex } = Astro.props;
+const t = textsFor(lang);
+const images = project.gallery.map((image) => ({
+	...image,
+	details: image.details?.[lang] ?? {},
+}));
+const projectName = project.navLabel[lang];
+const overviewHref = projectHref(project, lang);
+const indexHref = `${overviewHref}gallery/`;
+const photoHref = (index: number) => `${indexHref}${getPhotoSlug(images[index].filename)}/`;
+const single = photoIndex !== undefined;
+const count = images.length;
+const photo = single ? images[photoIndex] : undefined;
+---
+
+<SiteLayout
+	title={`${t('project.gallery')} — ${projectName}`}
+	description={photo?.details.description || t('project.galleryDescription', { project: projectName })}
+	current="project"
+	lang={lang}
+	image={photo ?? project.galleryCover}
+	schema={photo ? { type: 'photograph', caption: photo.details.description, location: photo.details.location, capturedAt: photo.capturedAt } : undefined}
+>
+		<PhotoWarmup images={images} photoIndex={photoIndex} />
+		<GalleryToolbar lang={lang} label={t('project.galleryNavigation')} back={{ href: overviewHref, label: t('back.project') }} photoIndex={photoIndex} count={count} photoHref={photoHref} indexHref={indexHref} />
+		<div class="gallery-page" data-gallery-page data-view-mode={single ? 'gallery' : 'index'}>
+			{single ? (
+			<section class="single-view" data-swipe>
+				<figure class="slide">
+					<PhotoCaption class="slide-info" eyebrow={t('section.project')} title={projectName} capturedAt={photo.capturedAt} description={photo.details.description} location={photo.details.location} lang={lang} />
+					<Photo src={photo} size="full" sizes={fullPhotoSizes} alt={photo.details.description ?? ''} loading="eager" fetchpriority="high" />
+				</figure>
+				<PhotoZones class="zone" photoIndex={photoIndex} count={count} photoHref={photoHref} previousLabel={t('project.previous')} nextLabel={t('project.next')} />
+				<PhotoCounter class="gallery-meta" photoIndex={photoIndex} count={count} />
+			</section>
+			) : (
+			<section class="index-view">
+			{images.map((image, index) => <figure><a href={photoHref(index)} aria-label={t('photo.view', { number: index + 1 })}><Photo src={image} size="thumbnail" sizes="(max-width: 700px) 100vw, 33vw" alt={image.details.description ?? ''} loading={index < 3 ? 'eager' : 'lazy'} decoding="async" /><span class="image-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span></a></figure>)}
+			</section>
+			)}
+		</div>
+
+		<script>
+			import { bindGalleryLinks } from '../lib/gallery-navigation.mjs';
+			bindGalleryLinks({ root: document.querySelector('[data-gallery-page]') });
+		</script>
+</SiteLayout>
+
+<style>
+	:global(body:has(.gallery-page[data-view-mode='gallery'])) { position: fixed; inset: 0; width: 100%; height: 100svh; overflow: hidden; }
+	a:hover { text-decoration: underline; text-underline-offset: .3em; }
+	.gallery-page[data-view-mode='gallery'] { height: calc(100svh - 6.6rem); overflow: hidden; }
+	.index-view { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 3.5rem); width: 100%; max-width: 96rem; margin-inline: auto; padding: 1.25rem clamp(1.5rem, 4vw, 4rem) 8rem; }
+	figure { margin: 0; }
+	.index-view a { position: relative; display: block; width: 100%; aspect-ratio: 5 / 4; background: var(--color-surface); cursor: zoom-in; }
+	.index-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: scale-down; }
+	.image-number { position: absolute; right: .7rem; bottom: .65rem; color: var(--color-on-photo); font-size: .65rem; letter-spacing: .08em; opacity: 0; text-shadow: 0 1px 3px rgb(0 0 0 / .65); transition: opacity var(--duration-fast) ease; }
+	.index-view a:hover .image-number, .index-view a:focus-visible .image-number { opacity: 1; }
+	.single-view { position: relative; height: 100%; min-height: 28rem; overflow: hidden; touch-action: pan-y; }
+	.slide { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr); align-items: center; padding: clamp(1.5rem, 4vh, 3rem) clamp(2rem, 7vw, 7rem); transform: translateY(-2vh); }
+	.slide-info { grid-column: 1; grid-row: 1; align-self: end; padding: 0 1.5rem 1rem 0; }
+	.slide img { grid-column: 2; grid-row: 1; display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 3.6rem - 3rem - clamp(3rem, 8vh, 6rem)); object-fit: scale-down; }
+	.gallery-meta { position: absolute; right: 1.6rem; bottom: 1rem; margin: 0; color: var(--color-meta); font-size: .65rem; letter-spacing: .08em; }
+	/* display:none outside the mobile breakpoint, so this has no effect on desktop -- there, the
+	   count stays where it already was, below the photo in .single-view. */
+	@media (min-width: 761px) {
+		.gallery-toolbar { top: 3.6rem; min-height: 3rem; padding: 1rem 1.6rem 0; }
+		.page-toolbar-back { font-size: inherit; }
+		.gallery-view-switch { grid-column: 2; justify-self: center; }
+	}
+	@media (max-width: 760px) {
+		.zone { --photo-zone-hint: block; }
+		/* The photo sizes to itself and the page scrolls, rather than the photo being fitted into a
+		   locked full-height viewport -- on a narrow, tall screen that left a landscape photo
+		   swimming in blank space, with its own caption floated on top of it. */
+		:global(body:has(.gallery-page[data-view-mode='gallery'])) { position: static; height: auto; min-height: 100svh; overflow: visible; }
+		.gallery-page[data-view-mode='gallery'] { height: auto; overflow: visible; }
+		.index-view { grid-template-columns: 1fr; padding: 1rem 1rem 6rem; }
+		/* The count moves up into the toolbar, on the page's centre line between the back-link and
+		   the switch, so it costs no vertical space under the photo. */
+		.gallery-toolbar-count { display: block; }
+		.gallery-meta { display: none; }
+		/* .slide dissolves so the photo and its caption become items of .single-view's own grid.
+		   That lets the tap zones share the photo's grid cell -- bounding them, and the arrows they
+		   centre, to the photo itself -- while the caption takes the row below, reading directly
+		   under the image instead of overlaying it. */
+		.single-view { display: grid; grid-template-columns: 1fr; height: auto; min-height: 0; padding: .75rem 1rem 2.5rem; overflow: visible; }
+		.slide { display: contents; }
+		.slide img { grid-row: 1; grid-column: 1; justify-self: center; max-height: calc(100svh - var(--site-header-height, 6.5rem) - 2.75rem - 9rem); }
+		.zone { position: relative; grid-row: 1; grid-column: 1; top: auto; bottom: auto; height: 100%; }
+		.previous { justify-self: start; }
+		.next { justify-self: end; }
+		.slide-info { grid-row: 2; grid-column: 1; z-index: 3; align-self: start; max-width: none; margin-top: 1rem; padding: 0; background: transparent; }
+		/* A faint chevron at each edge of the photo, hinting that it can be swiped (or tapped) to
+		   the previous/next one -- there is no hover on touch to reveal the zones otherwise. The
+		   glow keeps the mark legible where it falls on a dark photo. Matches the Collection gallery. */
+	}
+</style>

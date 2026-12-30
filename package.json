@@ -1,0 +1,57 @@
+{
+  "name": "dgs-folio",
+  "type": "module",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "exports": {
+    ".": "./index.mjs",
+    "./content.config": "./src/content.config.ts"
+  },
+  "imports": {
+    "#wechat-publisher/*": "./packages/wechat-publisher/src/*.mjs"
+  },
+  "bin": {
+    "content-editor": "./scripts/gallery-editor.mjs",
+    "new-journal": "./scripts/new-journal",
+    "new-writing": "./scripts/new-writing",
+    "optimize-dist": "./scripts/optimize-dist.mjs",
+    "site-wechat-draft": "./scripts/wechat-draft.mjs"
+  },
+  "scripts": {
+    "test": "pnpm test:web && pnpm test:editor && pnpm test:wechat",
+    "test:web": "node --test src/lib/*.test.mjs scripts/*.test.mjs",
+    "test:editor": "node --test tools/gallery-editor/test/*.test.mjs",
+    "test:wechat": "pnpm --filter dgs-wechat-publisher test",
+    "test:site": "node --test test/site.test.mjs",
+    "dev:example": "pnpm --filter example dev",
+    "build:example": "pnpm --filter example build",
+    "dev:site": "ln -sfn ../.. site/node_modules/dgs-folio && pnpm --dir site dev"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/noto-serif-sc": "^6.0.0",
+    "js-yaml": "^5.6.1",
+    "jsonc-parser": "^3.3.1",
+    "pinyin-pro": "^3.29.5",
+    "rehype-stringify": "^10.0.1",
+    "remark-directive": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "remark-smartypants": "^3.1.0",
+    "sharp": "^0.35.6",
+    "unified": "^11.0.5"
+  },
+  "peerDependencies": {
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "astro": "^7.5.3"
+  }
+}

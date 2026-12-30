@@ -1,0 +1,78 @@
+---
+import Photo from './Photo.astro';
+import EssayBody from './EssayBody.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import englishGuide from '../locales/style-guide.en.json';
+import chineseGuide from '../locales/style-guide.zh.json';
+import sampleImage from '../assets/style-guide-sample.jpg';
+import type { Language } from '../lib/locale.mjs';
+
+const escapeHtml = (value: string) => value
+	.replace(/&/g, '&amp;')
+	.replace(/</g, '&lt;')
+	.replace(/>/g, '&gt;');
+
+// Samples are authored as plain strings, the way the body of a `:::` block is. Mirror what
+// remark-writing-blocks produces from that source — a paragraph per blank-line run, a real <br>
+// per authored line break — so this guide keeps matching published articles.
+const blockHtml = (value: string) => value.trim().split(/\n{2,}/)
+	.map((run) => `<p>${escapeHtml(run).replace(/\n/g, '<br>')}</p>`)
+	.join('');
+
+interface Props { lang: Language; }
+const { lang } = Astro.props;
+const guides = { en: englishGuide, zh: chineseGuide };
+const { page } = guides[lang];
+---
+
+<SiteLayout title={page.title} description={page.intro} current="writing" lang={lang} noindex>
+	<article class:list={['style-guide', `current-${lang}`]}>
+		<header class="guide-header">
+			<p>{page.eyebrow}</p>
+			<h1>{page.title}</h1>
+			<p class="guide-intro">{page.intro}</p>
+		</header>
+		<div class="guide-columns">
+			{Object.entries(guides).map(([key, { sample }]) => (
+				<section class:list={['guide-column', `language-${key}`]} lang={key} aria-labelledby={`guide-${key}`}>
+					<header class="column-header"><span>{sample.language}</span><h2 id={`guide-${key}`}>{sample.title}</h2></header>
+					<EssayBody lang={key as Language}>
+						<p class="block-label">:::lead</p><div class="essay-lead" set:html={blockHtml(sample.lead)} />
+						<p>{sample.body1}</p>
+						<p class="block-label">:::center&#123;height=120px&#125;</p><div class="essay-center" style="--essay-block-height:120px" set:html={blockHtml(sample.center)} />
+						<p class="block-label">:::spacer&#123;height=3rem&#125;</p><div class="essay-spacer" style="--essay-block-height:3rem" aria-hidden="true"></div>
+						<p class="block-label">:::epigraph</p><div class="essay-epigraph" set:html={blockHtml(sample.epigraph)} />
+						<p>{sample.body2}</p>
+						<p class="block-label">:::poem</p><div class="essay-poem" set:html={blockHtml(sample.poem)} />
+						<p class="block-label">:::aside</p><aside class="essay-aside" set:html={blockHtml(sample.aside)} />
+						<p class="block-label">:::imgcap</p><figure class="essay-figure"><p><Photo src={sampleImage} size="inline" sizes="(max-width: 850px) 92vw, 36rem" alt={sample.photograph} /></p><div class="essay-image-caption"><Fragment set:html={blockHtml(sample.caption)} /><ol class="essay-caption-list">{sample.captionList.map((item) => <li class="essay-caption-item">{item}</li>)}</ol></div></figure>
+						<p class="block-label">:::compnote</p><div class="essay-comp-note" set:html={blockHtml(sample.compnote)} />
+						<footer class="sample-sources"><strong>{sample.sourcesLabel}</strong>{sample.sources.map(([label, href]) => <a href={href} target="_blank" rel="noreferrer">{label} ↗</a>)}</footer>
+					</EssayBody>
+				</section>
+			))}
+		</div>
+	</article>
+</SiteLayout>
+
+<style>
+	.style-guide { padding: clamp(2.5rem, 6vh, 5rem) var(--page-gutter) clamp(5rem, 10vh, 8rem); }
+	.guide-header { max-width: 72rem; margin: 0 auto clamp(3rem, 8vh, 6rem); text-align: center; }
+	.guide-header > p:first-child, .column-header span { color: var(--color-faint); font-size: .65rem; letter-spacing: .12em; text-transform: uppercase; }
+	.guide-header h1 { margin: .75rem 0 1rem; font-size: var(--type-page-title); font-weight: 400; letter-spacing: 0; }
+	.guide-intro { margin: 0; color: var(--color-meta); font-size: .78rem; }
+	.guide-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(3rem, 7vw, 8rem); max-width: 92rem; margin: 0 auto; }
+	.guide-column { min-width: 0; }
+	.column-header { margin-bottom: clamp(3rem, 7vh, 5rem); text-align: center; }
+	.column-header h2 { margin: .7rem 0 0; font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 400; letter-spacing: 0; }
+	/* A label is a paragraph of the text around it, so it has to outrank the spacing of one. */
+	.guide-columns .guide-column .block-label { margin: 2.5rem 0 .65rem; color: var(--color-ghost); font: .62rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em; text-align: left; }
+	.guide-columns .guide-column .block-label + :global(.essay-comp-note) { margin-top: 1.25rem; }
+	.sample-sources { display: grid; gap: .35rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--color-rule-soft); color: var(--color-faint); font-size: .68rem; line-height: 1.5; text-align: left; }
+	.sample-sources strong { color: var(--color-link-muted); font-weight: 500; }
+	.sample-sources a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+	@media (max-width: 850px) {
+		.guide-columns { grid-template-columns: 1fr; }
+		.current-en .language-zh, .current-zh .language-en { display: none; }
+	}
+</style>

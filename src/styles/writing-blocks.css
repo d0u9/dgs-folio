@@ -1,0 +1,195 @@
+/* Every block's outer gaps, in one place. The blocks read them, and so does a credit line, which
+   takes over the gap below the block it belongs to. Neighbouring gaps are margins, so they merge to
+   the larger of the two instead of adding up. The Obsidian plugin (obsidian-dgs-toolkit) keeps its
+   own copy of these rules in its `styles.css`; change both together. */
+.essay-body {
+	--essay-lead-gap-bottom: clamp(2rem, 5vh, 3rem);
+	--essay-epigraph-gap-top: clamp(2.5rem, 7vh, 4.5rem);
+	--essay-epigraph-gap-bottom: clamp(3rem, 8vh, 5rem);
+	--essay-poem-gap: clamp(1.25rem, 3vh, 1.75rem);
+	--essay-aside-gap: clamp(2rem, 5vh, 3.25rem);
+	--essay-credit-gap: clamp(1rem, 2.5vh, 1.5rem);
+}
+
+/* An image and the caption below it are paired inside a figure so the caption takes the rendered
+   width of that image; a tall photograph limited by max-height is narrower than the body column,
+   and the caption has to follow it rather than the column. */
+.essay-body figure.essay-figure {
+	width: fit-content;
+	/* Repeat the image's own ceiling: a percentage inside min() drops out of the shrink-to-fit
+	   measurement, so without it a large photograph would stretch the figure to the column. */
+	max-width: min(100%, 36rem);
+	margin: clamp(2rem, 6vh, 4rem) auto clamp(2rem, 5vh, 3rem);
+}
+
+/* The image keeps its Markdown paragraph wrapper, which the article page spaces for running text.
+   Dropping that box removes its margins from the figure without competing with those rules. */
+.essay-body figure.essay-figure > p {
+	display: contents;
+	margin: 0;
+}
+
+.essay-body figure.essay-figure > p > img { margin: 0 auto; }
+
+/* Zero width keeps the caption out of the figure's shrink-to-fit measurement, so only the image
+   decides how wide the figure is; the minimum then fills that width. */
+.essay-body figure.essay-figure > .essay-image-caption {
+	width: 0;
+	min-width: 100%;
+	max-width: none;
+	margin: clamp(.55rem, 1.4vh, .85rem) 0 0;
+}
+
+/* Outside a figure the caption box shares the image's 36rem maximum and centring, so left-aligned
+   text still starts at the left edge of a full-width image. */
+.essay-body .essay-image-caption {
+	max-width: 36rem;
+	margin: clamp(-2.5rem, -5vh, -2rem) auto clamp(2rem, 5vh, 3rem);
+	color: #8a8a86;
+	font-size: .625rem;
+	line-height: 1.55;
+	text-align: left;
+}
+
+/* A caption list keeps the caption's type, colour, and line height; only the marker indent is new. */
+.essay-body .essay-image-caption .essay-caption-list {
+	margin: .5em 0 0;
+	padding-left: 1.6em;
+	font: inherit;
+	letter-spacing: inherit;
+	line-height: inherit;
+	list-style-position: outside;
+	text-align: left;
+}
+
+.essay-body .essay-image-caption .essay-caption-list .essay-caption-list {
+	margin: 0;
+}
+
+.essay-body .essay-image-caption .essay-caption-item {
+	margin: 0;
+	padding: 0;
+}
+
+/* Every block holds real paragraphs: one per blank-line run in the source, with authored line
+   breaks as <br>. Runs are separated by exactly one line of space, which is what a blank line
+   produced back when these blocks were plain text held together by `white-space`. */
+.essay-body :is(.essay-poem, .essay-lead, .essay-epigraph, .essay-aside, .essay-comp-note, .essay-image-caption, .essay-center) p {
+	margin: 0;
+}
+
+.essay-body :is(.essay-poem, .essay-lead, .essay-epigraph, .essay-aside, .essay-comp-note, .essay-image-caption, .essay-center) p + p {
+	margin-top: 1lh;
+}
+
+.essay-body .essay-poem {
+	margin: var(--essay-poem-gap) 0;
+	padding-left: clamp(1rem, 3vw, 2rem);
+	font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", STSong, serif;
+	font-size: .96em;
+	font-weight: 400;
+	letter-spacing: .012em;
+	line-height: 1.6;
+	text-align: left;
+}
+
+.essay.is-zh .essay-body .essay-poem {
+	font-weight: 400;
+	letter-spacing: .008em;
+	line-height: 1.92;
+}
+
+.essay-body .essay-comp-note {
+	margin: clamp(4rem, 10vh, 7rem) 0 0;
+	color: #a3a3a0;
+	font-size: .68rem;
+	letter-spacing: .012em;
+	line-height: 1.45;
+	text-align: right;
+}
+
+.essay-body .essay-lead {
+	margin: 0 0 var(--essay-lead-gap-bottom);
+	color: #666662;
+	font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", STSong, serif;
+	font-size: .94em;
+	line-height: 1.75;
+	text-align: left;
+}
+
+.essay.is-zh .essay-body .essay-comp-note {
+	letter-spacing: .02em;
+}
+
+.essay-body .essay-epigraph {
+	position: relative;
+	max-width: 30rem;
+	margin: var(--essay-epigraph-gap-top) auto var(--essay-epigraph-gap-bottom);
+	padding-top: 1.25rem;
+	color: #747470;
+	font-family: inherit;
+	font-size: .9em;
+	letter-spacing: inherit;
+	line-height: 1.75;
+	text-align: right;
+}
+
+.essay-body .essay-epigraph::before {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	width: 2.5rem;
+	height: 1px;
+	background: #c9c8c2;
+	content: '';
+	transform: translateX(-50%);
+}
+
+.essay-body .essay-aside {
+	max-width: 40rem;
+	margin: var(--essay-aside-gap) auto;
+	padding: .25rem 0 .25rem clamp(1.1rem, 3vw, 1.6rem);
+	border-left: 1px solid #c5c4be;
+	color: #747470;
+	font-family: inherit;
+	font-size: .9em;
+	letter-spacing: inherit;
+	line-height: 1.75;
+	text-align: left;
+}
+
+.essay-body .essay-center {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: var(--essay-block-height, auto);
+	margin: 1.35em 0;
+	text-align: center;
+}
+
+.essay-body .essay-spacer {
+	height: var(--essay-block-height, 3rem);
+}
+
+.essay-body hr:has(+ .essay-comp-note) { display: none; }
+
+/* Directly below a lead, epigraph, poem or aside, a compnote is that block's source rather than the
+   page's colophon. The block gives up its bottom gap, the credit line sits close below it, and the
+   gap the block had moves below the pair. A caption is paired with its image the same way, by the
+   figure above. */
+.essay-body :is(.essay-lead, .essay-epigraph, .essay-poem, .essay-aside):has(+ .essay-comp-note) {
+	margin-bottom: 0;
+}
+
+.essay-body :is(.essay-lead, .essay-epigraph, .essay-poem, .essay-aside) + .essay-comp-note {
+	margin-top: var(--essay-credit-gap);
+}
+
+.essay-body .essay-lead + .essay-comp-note { margin-bottom: var(--essay-lead-gap-bottom); }
+.essay-body .essay-epigraph + .essay-comp-note { margin-bottom: var(--essay-epigraph-gap-bottom); }
+.essay-body .essay-poem + .essay-comp-note { margin-bottom: var(--essay-poem-gap); }
+.essay-body .essay-aside + .essay-comp-note { margin-bottom: var(--essay-aside-gap); }
+
+@media (max-width: 700px) {
+	.essay-body .essay-image-caption { font-size: .5625rem; }
+}

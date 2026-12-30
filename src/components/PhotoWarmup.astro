@@ -1,0 +1,54 @@
+---
+import { fullPhotoSizes, fullPhotoSrcSet, leadingIndices, neighborIndices } from '../lib/images';
+
+interface Props {
+	/** The photographs of the gallery, in their order. */
+	images: ImageMetadata[];
+	/** Index of the photograph that is open. Without it the page is the thumbnail index. */
+	photoIndex?: number;
+}
+
+const { images, photoIndex } = Astro.props;
+const likely = photoIndex === undefined ? leadingIndices(images.length) : neighborIndices(photoIndex, images.length);
+const srcsets = await Promise.all(likely.map((index) => fullPhotoSrcSet(images[index])));
+---
+
+{/*
+   Warms the browser's cache for the photographs a reader is most likely to open next: the first
+   few from an index, the ones either side of whichever photo is open now.
+
+   This used to be `<link rel="prefetch" as="image">`, one link per photograph. It cannot stay
+   that way now the photographs carry a `srcset`: a prefetch link names exactly one URL, while
+   the destination `<img>` lets the browser choose from several by viewport and pixel density.
+   Naming one URL would warm a file the destination often does not ask for -- the same
+   spend-the-bytes-twice failure the width clamp caused before, arriving by a different route.
+   `imagesrcset` would express the choice, but only on `rel="preload"`, whose priority competes
+   with the photograph already on screen; that is the opposite of what a warm-up is for.
+
+   So the selection is handed to the browser instead: the same `srcset` and `sizes` strings the
+   destination will carry, on a detached image, and it runs the identical selection algorithm.
+   `requestIdleCallback` and `fetchPriority = 'low'` keep it behind the current view. If a
+   warm-up ever seems not to land, check these two strings against the destination `<img>` first
+   -- they are the whole contract.
+*/}
+<script type="application/json" data-photo-warmup set:html={JSON.stringify({ sizes: fullPhotoSizes, srcsets })} />
+
+<script>
+	const source = document.querySelector('[data-photo-warmup]');
+	if (source) {
+		const { sizes, srcsets } = JSON.parse(source.textContent ?? '{}');
+		const warm = () => {
+			for (const srcset of srcsets ?? []) {
+				const image = new Image();
+				image.fetchPriority = 'low';
+				// sizes before srcset: the selection runs off srcset, and it has to see the sizes.
+				image.sizes = sizes;
+				image.srcset = srcset;
+			}
+		};
+		// After load, so the warm-up never shares bandwidth with the photograph on screen.
+		const start = () => ('requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 500));
+		if (document.readyState === 'complete') start();
+		else window.addEventListener('load', start, { once: true });
+	}
+</script>

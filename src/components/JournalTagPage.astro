@@ -1,0 +1,29 @@
+---
+import { tagIndexHref } from '../lib/tags';
+import { type Language, languagePrefix, textsFor } from '../lib/locale.mjs';
+import EditorialPage from '../layouts/EditorialPage.astro';
+import JournalStream from './JournalStream.astro';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	tag: string;
+	entries: CollectionEntry<'journal'>[];
+	lang: Language;
+}
+
+const { tag, entries, lang } = Astro.props;
+const prefix = languagePrefix(lang);
+const t = textsFor(lang);
+---
+
+<EditorialPage
+	title={t('tag.journalTitle', { tag })}
+	description={t('tag.journalDescription', { tag })}
+	current="journal"
+	lang={lang}
+	navigation={{ label: t('nav.tags'), links: [{ href: `${prefix}/journal/`, label: t('back.journal') }, { href: tagIndexHref('journal', lang), label: t('tags.allLink') }] }}
+	heading={{ title: `#${tag}`, variant: 'tag', description: t('tag.journalEntries', { tag, count: entries.length }) }}
+	listing
+>
+	<JournalStream entries={entries} lang={lang} />
+</EditorialPage>

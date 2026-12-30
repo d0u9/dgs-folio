@@ -1,0 +1,104 @@
+:root {
+	scrollbar-gutter: stable;
+	--page-max: 72rem;
+	--page-gutter: clamp(1.1rem, 3vw, 3rem);
+	--page-title-top: clamp(2.5rem, 6vh, 4rem);
+	--page-title-top-mobile: clamp(1.25rem, 2.5vh, 1.75rem);
+	--type-page-title: clamp(2rem, 3vw, 2.75rem);
+	--type-entry-title: clamp(1.25rem, 1.8vw, 1.5rem);
+	--type-body: 1rem;
+	--type-summary: .9375rem;
+	--type-meta: .75rem;
+	/* What stands under a page's heading lines up with it, so the two share their columns: the
+	   heading and its description, the three of the Journal, and the step the second one is set in. */
+	--heading-columns: minmax(9rem, 1fr) minmax(0, 3fr);
+	--heading-gap: clamp(1.5rem, 3.5vw, 3.5rem);
+	--journal-columns: minmax(8rem, 1fr) minmax(0, 3fr) minmax(7rem, 1fr);
+	--journal-gap: clamp(1.25rem, 3vw, 3rem);
+	--column-shift: clamp(.75rem, 1.5vw, 1.5rem);
+	--tag-name-column: minmax(16rem, 1.35fr);
+	--tag-content-column: minmax(0, 3fr);
+	--type-tag-name: clamp(1.2rem, 1.7vw, 1.45rem);
+	/* The sticky toolbar that Collection, the Project gallery, and Writing each put under the
+	   header on a phone. They sit at different breakpoints because their layouts do, but they
+	   are the same piece of furniture and must look it -- so the measurements live here once
+	   rather than in three stylesheets that drift apart. --toolbar-top keeps each one tucked a
+	   pixel under the header: the height it reads is rounded up, so landing exactly on it would
+	   leave a sliver of a gap for the page to scroll through. */
+	--toolbar-top: calc(var(--site-header-height, 5.5rem) - 1px);
+	--toolbar-layer: 90;
+	--toolbar-min-height: 2.75rem;
+	--toolbar-padding: .85rem 1rem;
+	--toolbar-background: rgb(255 255 255 / .97);
+	--toolbar-type: .7rem;
+	--toolbar-tracking: .08em;
+	/* The back link is the longest label and shares its row with the count and the view switch,
+	   so it runs a step smaller to keep all three on one line at 375px. */
+	--toolbar-back-type: .66rem;
+	--toolbar-back-color: var(--color-copy);
+	--toolbar-meta-color: var(--color-link-muted);
+	font-family: 'Manrope Variable', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+	/* Keep mobile Safari/Chrome from re-scaling text after the initial layout settles. */
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	color: var(--color-ink);
+	background: var(--color-surface);
+	font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); margin: 0; min-width: 320px; min-height: 100svh; }
+main { min-width: 0; min-height: 0; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, h4, h5, h6 { letter-spacing: 0 !important; }
+@media (hover: hover) {
+	a:hover { text-decoration: none; opacity: .75; }
+	/* Keep photographs at their intended contrast when their link is hovered. */
+	a:has(img):hover { opacity: 1; }
+}
+.site-header { position: sticky; z-index: 100; top: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; min-height: 3.6rem; padding: 1.1rem 1.6rem; background: rgb(255 255 255 / .97); font-size: .75rem; line-height: 1; letter-spacing: .08em; text-transform: uppercase; }
+.site-name { position: relative; display: inline-flex !important; flex: 0 0 auto; align-items: baseline; gap: .45rem; padding-right: 1.5rem; white-space: nowrap; }
+.site-name::after { position: absolute; top: 50%; right: 0; width: 1px; height: 1.05rem; background: var(--color-rule); content: ''; transform: translateY(-50%); }
+.site-name-primary { font-size: .76rem; font-weight: 650; letter-spacing: .055em; }
+.site-name-secondary { color: var(--color-meta); font-size: .59rem; font-weight: 450; letter-spacing: .1em; }
+.header-right { display: flex; align-items: baseline; gap: 1.25rem; }
+.language-switch { flex-wrap: nowrap !important; gap: .4rem !important; white-space: nowrap; }
+.site-header nav { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: flex-end; gap: 1.5rem; }
+.site-header nav a,
+.site-header .language-switch a { position: relative; display: inline-block; }
+.site-header .project-nav-link { display: flex; flex-direction: column; gap: .3rem; line-height: 1; }
+.site-header .project-nav-label { color: var(--color-meta); font-size: .6rem; font-weight: 400; letter-spacing: .1em; }
+.site-header [aria-current='page'] { text-decoration: none; font-weight: 700; }
+.nav-links { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.5rem; }
+.nav-toggle { display: none; flex: 0 0 auto; align-items: center; padding: .5rem; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.nav-toggle-icon { display: block; width: 1.375rem; height: 1rem; }
+.page-shell { width: 100%; max-width: var(--page-max); margin-inline: auto; padding: var(--page-title-top) var(--page-gutter) 3rem; }
+/* A page that ends in a list leaves more air under it, at every width. */
+.page-shell.page-shell--listing { padding-bottom: clamp(6rem, 14vh, 10rem); }
+/* Toolbar.astro as it is on a phone: sticky, so the way back stays reachable, in three columns with
+   equal outer tracks, so what stands in the middle is on the centre line of the page. */
+.page-toolbar { position: sticky; top: var(--toolbar-top); z-index: var(--toolbar-layer); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; min-height: var(--toolbar-min-height); padding: var(--toolbar-padding); background: var(--toolbar-background); font-size: var(--toolbar-type); letter-spacing: var(--toolbar-tracking); text-transform: uppercase; }
+.page-toolbar-back { justify-self: start; color: var(--toolbar-back-color); font-size: var(--toolbar-back-type); letter-spacing: var(--toolbar-tracking); }
+.page-heading { margin: 0; font-size: var(--type-page-title); font-weight: 400; letter-spacing: 0; line-height: 1.05; }
+.empty-note { max-width: 32rem; margin: 2rem 0 0; color: var(--color-link-muted); font-size: .9rem; line-height: 1.5; }
+/* Phones and portrait tablets: the page links collapse behind the icon button instead of
+   wrapping the header onto extra lines, so it stays one fixed-height row at every width --
+   everything above this query is untouched, so wider screens render exactly as before. */
+@media (max-width: 900px) {
+	.site-header { align-items: center; gap: .75rem; min-height: 4rem; padding: .6rem 1.1rem; }
+	.nav-toggle { display: inline-flex; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); }
+	.site-name::after { display: none; }
+	/* The header's .75rem is sized for a dense row of links across the top; dropped into a menu
+	   panel with a whole line to itself, each link can take a comfortable reading size and a
+	   tap target to match. */
+	.nav-links { position: absolute; top: 100%; right: 1.1rem; left: 1.1rem; flex-direction: column; align-items: stretch; gap: .35rem; max-height: calc(100svh - 4.5rem); margin-top: .5rem; padding: .75rem; overflow-y: auto; border: 1px solid var(--color-rule-soft); border-radius: var(--radius-panel); background: var(--color-surface); font-size: 1rem; letter-spacing: .04em; text-transform: none; box-shadow: var(--shadow-panel); }
+	.nav-links > a { padding: .7rem .75rem; border-radius: var(--radius-small); }
+	.nav-links > a:is(:hover, :focus-visible), .nav-toggle:is(:hover, :focus-visible) { background: var(--color-surface-soft); opacity: 1; }
+	.site-header .project-nav-label { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+	.nav-links:not([data-open]) { display: none; }
+	/* Language and menu form one compact control row. Keeping the DOM order puts the menu at
+	   the far-right edge while the wordmark remains the single anchor on the left. */
+	.header-right { flex: 0 0 auto; flex-direction: row; align-items: center; gap: .65rem; }
+	.language-switch { align-items: center !important; }
+	.nav-toggle { margin-right: -.5rem; }
+	.page-shell { padding-top: var(--page-title-top-mobile); padding-bottom: 2rem; }
+}

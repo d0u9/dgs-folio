@@ -1,0 +1,134 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Photo from './Photo.astro';
+import LocalizedDate from './LocalizedDate.astro';
+import { fullPhotoSrcSet, soloPhotoDisplayWidth } from '../lib/images';
+import TagList from './TagList.astro';
+import { getJournalImages, getJournalTranslation, journalHref } from '../lib/journal';
+import { type Language, textsFor } from '../lib/locale.mjs';
+
+interface Props {
+	entries: CollectionEntry<'journal'>[];
+	lang: Language;
+}
+
+const { entries, lang } = Astro.props;
+const t = textsFor(lang);
+const isChinese = lang === 'zh';
+const entryImages = entries.map(getJournalImages);
+// The viewer fills the screen, so it offers the full-view candidates rather than the inline ones
+// the stream itself is drawn from -- those stop at the inline size, half of what a Retina display asks
+// for at that size. Same helper as the galleries, so the files are shared rather than duplicated.
+const viewerSrcSets = await Promise.all(entryImages.map((images) => Promise.all(images.map((image) => fullPhotoSrcSet(image)))));
+---
+
+<div class:list={['journal-stream', { 'is-zh': isChinese }]}>
+	{entries.map((entry, entryIndex) => {
+		const { Content: BodyContent, title } = getJournalTranslation(entry, lang);
+		const images = entryImages[entryIndex];
+		return (
+			<article id={entry.id}>
+				<a class="entry-permalink" href={journalHref(entry, lang)} title={t('journal.permalink')}><LocalizedDate value={entry.data.date} lang={lang} mode="date-time" /></a>
+				<div class="entry-content">
+					{title && <h2>{title}</h2>}
+					<div class="entry-body"><BodyContent /></div>
+					{images.length > 0 && (
+						<div class:list={['entry-images', { pair: images.length > 1 }]}>
+							{images.map((image, index) => {
+								const isPriorityImage = entryIndex === 0 && index < 2;
+								const isPaired = images.length > 1;
+								// The displayed width of a lone image, which the stylesheet cannot work out on
+								// its own -- see the .entry-images:not(.pair) rule for why it has to be handed
+								// this. It is what `width: auto` resolves to once the image has loaded: the
+								// rendered file's width, capped by the 20rem the layout allows.
+								const soloWidth = soloPhotoDisplayWidth(image);
+								// A Journal image is laid out small -- a lone one is capped at 20rem by
+								// max-width at every breakpoint, hence the flat 320px; a pair shares 28rem --
+								// so the candidates the browser gets to choose from are capped well below the
+								// reading-column sizes used elsewhere. `sizes` lives here rather than in
+								// lib/images.ts because it is a statement about the CSS a few lines below it;
+								// only the full-view photographs need their `sizes` shared with a warm-up.
+								return <button type="button" class="journal-image-button" data-journal-image-button style={isPaired ? undefined : `--journal-image-width: ${soloWidth}px`} aria-label={t('photo.enlarge', { number: index + 1 })} aria-haspopup="dialog" data-viewer-srcset={viewerSrcSets[entryIndex][index]}><Photo src={image} size="inline" sizes={isPaired ? '(max-width: 700px) 92vw, 224px' : '320px'} alt="" loading={isPriorityImage ? 'eager' : 'lazy'} fetchpriority={isPriorityImage ? 'high' : 'auto'} decoding={isPriorityImage ? 'sync' : 'async'} /></button>;
+							})}
+						</div>
+					)}
+					{entry.data.link && <a class="external-link" href={entry.data.link}>{t('journal.visitLink')}</a>}
+				</div>
+				<TagList class="entry-tags" tags={entry.data.tags.slice(0, 5)} scope="journal" lang={lang} />
+			</article>
+		);
+	})}
+	<dialog class="journal-viewer" data-journal-viewer aria-label={t('journal.photograph')}>
+		<button class="viewer-close" type="button" data-viewer-close autofocus aria-label={t('photo.close')}>{t('journal.close')} <span aria-hidden="true">×</span></button>
+		<div class="viewer-photo" data-viewer-photo></div>
+	</dialog>
+</div>
+
+<script>
+	import { bindJournalViewers } from '../lib/journal-viewer.mjs';
+
+	bindJournalViewers();
+	document.addEventListener('astro:page-load', bindJournalViewers);
+</script>
+
+<style>
+	.journal-stream article { position: relative; z-index: 0; display: grid; grid-template-columns: var(--journal-columns); gap: var(--journal-gap); padding: 1.5rem 0 clamp(2.5rem, 5vh, 4rem); border-bottom: 1px solid var(--color-rule-soft); scroll-margin-top: 5rem; }
+	.entry-permalink { align-self: start; padding-top: .15rem; color: var(--color-link-muted); font-size: var(--type-meta); letter-spacing: .025em; transform: translateX(var(--column-shift)); }
+	.entry-permalink:hover, .entry-permalink:focus-visible { color: var(--color-ink); }
+	.entry-content { max-width: 47rem; transform: translateX(var(--column-shift)); }
+	h2 { margin: 0 0 .7rem; font-size: var(--type-body); font-weight: 650; }
+	.is-zh h2 { font-size: .95rem; }
+	.entry-tags { --tag-font-size: .65rem; --tag-gap: .3rem .7rem; align-content: start; justify-content: flex-end; padding-top: .15rem; }
+	.entry-body { position: relative; max-width: 38rem; overflow: hidden; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: .9375rem; font-weight: 300; letter-spacing: .012em; line-height: 1.62; text-align: left; }
+	.is-zh .entry-body { max-width: 34rem; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: .85rem; font-weight: 300; letter-spacing: .018em; line-height: 1.62; text-align: justify; text-justify: inter-ideograph; }
+	.entry-body :global(p) { margin: 0 0 .65em; }
+	.is-zh .entry-body :global(p) { margin-bottom: .6em; }
+	.entry-body :global(p:last-child) { margin-bottom: 0; }
+	.entry-images { display: grid; gap: .8rem; max-width: 20rem; margin-top: 2rem; }
+	.entry-images.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 28rem; }
+	.journal-image-button { display: block; min-width: 0; max-width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+	.journal-image-button:focus-visible { outline: 2px solid var(--color-link-muted); outline-offset: 5px; }
+	.journal-image-button[data-quiet-focus]:focus-visible { outline: none; }
+	.entry-images img { display: block; width: 100%; height: auto; max-height: 22rem; object-fit: contain; object-position: left center; box-shadow: var(--shadow-photo); }
+	.entry-images:not(.pair) { width: fit-content; }
+	/* A lone image is sized by --journal-image-width rather than by `width: auto`, which looks like
+	   the same thing and is not. The `width` attribute is only a presentational hint, so any author
+	   `width` beats it -- with `auto` the browser had no width for the image until the bytes
+	   arrived, the fit-content container around it measured 0, the image never intersected the
+	   viewport, and `loading="lazy"` therefore never fired. Nothing on this page loaded, and the
+	   circle had no way to break itself. The custom property is the same number `auto` settles on
+	   once loaded (the rendered width, capped at 20rem), supplied early enough to lay out. Keep it
+	   definite: going back to `auto`, or to any width that depends on the container, restores the
+	   deadlock. */
+	.entry-images:not(.pair) .journal-image-button { width: min(var(--journal-image-width, 20rem), 20rem); }
+	.journal-viewer { box-sizing: border-box; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 4.5rem 5vw 2rem; border: 0; background: var(--color-surface-soft); color: var(--color-ink); }
+	.journal-viewer::backdrop { background: rgb(25 25 23 / .7); }
+	.viewer-photo { height: 100%; pointer-events: none; }
+	.viewer-photo :global(img) { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: auto; cursor: zoom-out; }
+	.viewer-close { position: absolute; top: 1rem; right: 5vw; display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .25rem 0 .25rem .75rem; border: 0; background: transparent; color: inherit; font: inherit; font-size: .75rem; cursor: pointer; }
+	.viewer-close span { font-size: 1.5rem; font-weight: 300; }
+	:global(body:has(.journal-viewer[open])) { overflow: hidden; }
+	.external-link { display: inline-block; margin-top: 1.25rem; font-size: .78rem; }
+	@media (min-width: 701px) {
+		.journal-stream article { padding-top: 1.75rem; padding-bottom: clamp(2.75rem, 5.5vh, 4.25rem); }
+		h2, .is-zh h2 { margin-bottom: .8rem; font-size: 1.05rem; line-height: 1.35; }
+		.entry-body, .is-zh .entry-body { font-size: .875rem; }
+		.entry-body { line-height: 1.7; }
+		.is-zh .entry-body { line-height: 1.82; }
+	}
+	@media (max-width: 700px) {
+		.journal-stream article { grid-template-columns: 1fr; gap: 1.25rem; padding: 1.35rem 0 3rem; }
+		h2 { margin-bottom: .75rem; font-size: 1.1rem; line-height: 1.35; }
+		.is-zh h2 { font-size: 1.075rem; line-height: 1.5; }
+		.entry-body, .is-zh .entry-body { font-size: .875rem; }
+		.entry-body { line-height: 1.75; }
+		.is-zh .entry-body { line-height: 1.85; }
+		.entry-permalink, .entry-content { transform: none; }
+		.entry-tags { justify-content: flex-start; padding-top: 0; }
+		/* Centred under the (left-aligned) text, matching how Writing centres its own inline
+		   images, instead of pinned to the left edge of a box that may be wider than the photo. */
+		.entry-images { margin: 2rem auto 0; }
+		.entry-images, .entry-images.pair { grid-template-columns: 1fr; max-width: 92%; }
+		.entry-images img { max-height: none; object-position: center; }
+	}
+</style>

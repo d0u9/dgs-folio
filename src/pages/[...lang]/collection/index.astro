@@ -1,0 +1,51 @@
+---
+import EditorialPage from '../../../layouts/EditorialPage.astro';
+import { sectionDescription } from '../../../lib/site-config';
+import { getCollection } from 'astro:content';
+import { collectionHref, getCollectionGallery, getCollectionTranslation } from '../../../lib/collection';
+import { textsFor } from '../../../lib/locale.mjs';
+import RandomImage from '../../../components/RandomImage.astro';
+import { inBothLanguages } from '../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages();
+
+const entries = (await getCollection('collection')).sort((a, b) => a.data.title.localeCompare(b.data.title, 'en'));
+const { lang } = Astro.props;
+const collectionItems = entries.map((entry) => ({ href: collectionHref(entry, lang), gallery: getCollectionGallery(entry), ...getCollectionTranslation(entry, lang) }));
+const t = textsFor(lang);
+---
+
+<EditorialPage
+	class="collection-list"
+	title={t('section.collection')}
+	description={sectionDescription('collection', lang)}
+	current="collection"
+	lang={lang}
+	heading={{ title: t('section.collection') }}
+>
+	<div class="collection-grid">
+		{collectionItems.map(({ href, gallery, title, description }) => (
+			<article>
+				<a href={href}>
+					<div class="cover-frame">
+						<RandomImage images={gallery.images} />
+					</div>
+					<div class="entry-meta"><h2>{title}</h2></div>
+					<p>{description}</p>
+				</a>
+			</article>
+		))}
+	</div>
+</EditorialPage>
+
+<style>
+	.collection-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(3rem, 6vw, 5rem) clamp(1.5rem, 3vw, 3.5rem); margin-top: clamp(1.5rem, 3vh, 2.5rem); }
+	article a { display: block; }
+	.cover-frame { position: relative; width: 100%; aspect-ratio: 5 / 4; overflow: hidden; background: transparent; }
+	article :global(img) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-position: center; }
+	.entry-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 1.25rem; padding-top: .9rem; border-top: 1px solid var(--color-rule); }
+	h2 { margin: 0; font-size: var(--type-entry-title); font-weight: 500; letter-spacing: 0; line-height: 1.1; }
+	article p { max-width: 30rem; margin: .8rem 0 0; color: var(--color-strong); font-size: var(--type-summary); line-height: 1.55; }
+	@media (max-width: 950px) { .collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+	@media (max-width: 650px) { .collection-list { padding-top: var(--page-title-top-mobile); } .collection-grid { grid-template-columns: 1fr; } }
+</style>

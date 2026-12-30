@@ -1,0 +1,11 @@
+---
+import { getCollection } from 'astro:content';
+import JournalArchivePage from '../../../components/JournalArchivePage.astro';
+import { getJournalYearRoutes } from '../../../lib/journal';
+import { inBothLanguages } from '../../../lib/language-routes.mjs';
+
+export const getStaticPaths = inBothLanguages(async () => getJournalYearRoutes(await getCollection('journal')));
+
+const { year, entries, lang } = Astro.props;
+---
+<JournalArchivePage year={year} entries={entries} lang={lang} />
