@@ -1,0 +1,5 @@
+# Read by Cloudflare; another host has a setting of its own. An example in Writing runs without an origin,
+# so its modules and requests need the first line. The second keeps it apart when opened on its own.
+/demos/*
+  Access-Control-Allow-Origin: *
+  Content-Security-Policy: sandbox allow-scripts allow-forms
