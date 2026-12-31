@@ -34,6 +34,7 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | get the entry of a section for a home page | `src/lib/home.ts` `homeFeatures` | a query of the section in a home page |
 | link to the list of articles | `src/lib/writing.ts` `writingIndexHref` | `/writing/`, which a site with the blog home page can lack |
 | choose the home page of a site | `src/components/home-layouts.ts` `HomePage` | a test of `homepage.layout` in a page |
+| tell which kinds of text can carry a note on their origin | `src/lib/provenance.mjs` `notedProvenances` | a test for `original` |
 | fill in the home page settings a site leaves out | `src/lib/homepage.mjs` `resolveHomepage` | a default at the caller |
 | list the links in the main menu | `src/lib/navigation-links.ts` `navigationLinks` | a separate menu on a page |
 | build the address of a page | `src/lib/page-address.mjs` | a path joined in a page or in the Editor |

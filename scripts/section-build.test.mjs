@@ -161,10 +161,22 @@ test('the blog home page stands in for a Writing section that is left out', asyn
 	}
 });
 
+test('a site without contacts or a Journal setting builds both pages, with every entry', async (t) => {
+	const root = await fixture(t);
+	const page = (name) => readFile(join(root, 'dist', name, 'index.html'), 'utf8');
+	const entries = (html) => new Set(html.match(/\/journal\/\d{4}\/#[^"]+/g)).size;
+	await build(root, 'journal', { navigation: ['journal', 'about'], journal: { recentEntries: 1 } });
+	assert.match(await page('about'), /<span data-email-address/);
+	assert.equal(entries(await page('journal')), 1);
+	await build(root, 'journal', { navigation: ['journal', 'about'], contact: undefined, journal: undefined });
+	assert.doesNotMatch(await page('about'), /<span data-email-address/);
+	assert.ok(entries(await page('journal')) > 1);
+});
+
 test('the build refuses an unknown home page', async (t) => {
 	const root = await fixture(t);
 	await assert.rejects(build(root, 'about', { homepage: { layout: 'magazine' } }), (error) => {
-		assert.match(error.stderr, /homepage[.]layout must be one of photography, blog/);
+		assert.match(error.stderr, /homepage[.]layout must be one of photography, blog[.]\n.*mise run content:edit/);
 		return true;
 	});
 });

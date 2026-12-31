@@ -413,6 +413,7 @@ GitHub runs all three after every push and for every pull request, `.github/work
 | Only the owners change files and start processes | the same two |
 | No state at the top of a module of the Editor | `tools/gallery-editor/test/owners.test.mjs` |
 | No local path, email address, private key or access token in any text file; the WeChat package names no caller | `scripts/source-rules.test.mjs` |
+| Only src/lib/site-schema.mjs says where the site's configuration is and what it may hold | scripts/source-rules.test.mjs |
 | This repository ignores `site/` | `scripts/source-rules.test.mjs` |
 | The guide and the handbooks name only commands a site has, and the guide leaves out what is for developers | `scripts/site-guide.test.mjs` |
 | The guide in `README.md` creates a site that a host can build, and `pnpm dev:site` works | `test/site.test.mjs` |

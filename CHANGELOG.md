@@ -5,8 +5,14 @@ listed; the commit messages say what they changed.
 
 ## The site configuration is checked as a whole
 
-`content/site.config.jsonc` is refused when it holds a setting the framework does not know, or a value of the
-wrong kind. Such a setting had no effect before. The error names each one: correct the spelling, or remove it.
+`content/site.config.jsonc` is refused when something in it is wrong, and the error names every setting to
+correct:
+
+- `schemaVersion` has to be 1, and `site` needs `name`, `url`, `description` and `timezone`.
+- A setting the framework does not know was ignored before. Correct its spelling, or remove it.
+- A value of the wrong kind, such as text where a number belongs, has to be corrected.
+
+`mise run new:writing` and `mise run new:journal` refuse such a file too.
 
 ## Writing can hold interactive examples
 

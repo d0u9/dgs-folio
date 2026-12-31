@@ -1,11 +1,11 @@
 // What content/site.config.jsonc may say: every setting, its kind, and what is wrong with a file that says
-// something else. The website, the build, the commands and the Editor's server ask here. A page in the
-// browser cannot load the schema library, so the Editor's page asks its server.
+// something else. The website, the build, the commands and the Editor's server ask here.
+// Runs under Node only: a browser cannot load the schema library.
 import { z } from 'astro/zod';
 import { homeLayoutNames } from './homepage.mjs';
 import { parseJsonc } from './jsonc.mjs';
 import { validNavigation } from './navigation.mjs';
-import { provenanceValues } from './provenance.mjs';
+import { notedProvenances } from './provenance.mjs';
 import { isTimeZone } from './zoned-time.mjs';
 
 export const siteConfigFile = 'content/site.config.jsonc';
@@ -64,8 +64,8 @@ const schema = z.strictObject({
 	journal: z.strictObject({ recentEntries: count.optional() }).optional(),
 	writing: z.strictObject({
 		/** Which provenance values earn a note on the article page. A value absent from the map is not
-		 * shown. Without the map every value is. `original` never carries a note, so it has no switch. */
-		showProvenance: z.strictObject(Object.fromEntries(provenanceValues.filter((value) => value !== 'original').map((value) => [value, z.boolean()]))).partial().optional(),
+		 * shown. Without the map every value is. */
+		showProvenance: z.strictObject(Object.fromEntries(notedProvenances.map((value) => [value, z.boolean()]))).partial().optional(),
 	}).optional(),
 	homepage: z.strictObject({
 		layout: z.enum(homeLayoutNames).optional(),
@@ -131,10 +131,7 @@ export function parseSiteConfig(source) {
 	const config = parseJsonc(source, siteConfigFile);
 	const problems = siteProblems(config);
 	if (problems.length > 0) {
-		throw new Error([
-			`${siteConfigFile} has settings to correct:`, ...problems.map(({ message }) => `- ${message}.`),
-			'The Editor alone still opens it: `mise run content:edit`.',
-		].join('\n'));
+		throw new Error([`${siteConfigFile} has settings to correct:`, ...problems.map(({ message }) => `- ${message}.`)].join('\n'));
 	}
 	return config;
 }

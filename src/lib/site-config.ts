@@ -2,7 +2,7 @@ import rawSiteConfig from '/content/site.config.jsonc?raw';
 import { resolveNavigation, type NavigationConfig } from './navigation.mjs';
 import { resolveHomepage } from './homepage.mjs';
 import { parseSiteConfig, type SectionKey } from './site-schema.mjs';
-import { provenanceValues } from './provenance.mjs';
+import { notedProvenances } from './provenance.mjs';
 import type { Language } from './locale.mjs';
 
 const siteConfig = parseSiteConfig(rawSiteConfig);
@@ -27,7 +27,7 @@ export const visibleContacts = (siteConfig.contact?.contacts ?? []).filter((cont
  * neither does a value the site does not recognise.
  */
 export const showsWritingProvenance = (provenance: string) => {
-	if (provenance === 'original' || !provenanceValues.includes(provenance)) return false;
+	if (!notedProvenances.includes(provenance)) return false;
 	const switches: Record<string, boolean | undefined> | undefined = siteConfig.writing?.showProvenance;
 	// No map at all is the unconfigured site, which shows every note. Once the map exists it is
 	// the whole answer: a missing key is an unticked box.

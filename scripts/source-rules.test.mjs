@@ -54,6 +54,13 @@ test('keeps the website, the tools and the WeChat package apart', () => {
 	assert.deepEqual(importsOf(readSource(`${publicPackage}/src/converter.mjs`)), []);
 });
 
+test("only the schema says where the site's configuration is", () => {
+	// Vite needs the path written out in the import, and the Editor's page shows the name of the file.
+	const named = repositoryFiles().filter((file) => isScript(file) && !isTest(file) && !/\/test\//.test(file))
+		.filter((file) => /([\x22\x27\x60])[^\x22\x27\x60\s]*site\.config\.jsonc(?:\?raw)?\1/.test(readSource(file)));
+	assert.deepEqual(named.sort(), ['src/lib/site-config.ts', 'src/lib/site-schema.mjs', 'tools/gallery-editor/page/config-workspace.js']);
+});
+
 test('changes files and starts processes only where that is owned', () => {
 	const helpers = ['scripts/source-rules.mjs', 'scripts/test-chrome.mjs'];
 	const owned = code.filter((file) => !helpers.includes(file));

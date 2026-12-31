@@ -21,7 +21,7 @@ export const validNavigation = (value = sectionNames) =>
 const sameSections = (one, other) => new Set(one).symmetricDifference(new Set(other)).size === 0;
 
 /** @typedef {import('./homepage.mjs').HomeLayout} HomeLayout */
-/** @typedef {{ navigation?: readonly Section[], homepage?: import('./homepage.mjs').HomepageConfig }} NavigationConfig */
+/** @typedef {{ navigation?: readonly Section[], homepage?: Parameters<typeof resolveHomepage>[0] }} NavigationConfig */
 /** @typedef {{ sections: readonly Section[], published: readonly Section[], layout: HomeLayout }} Running */
 
 /**

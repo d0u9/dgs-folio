@@ -22,7 +22,6 @@ import { parseSiteConfig, siteConfigFile } from '../src/lib/site-schema.mjs';
 import { text } from './locale.mjs';
 import { print, printFailure } from './output.mjs';
 
-
 // The last-resort author name. Read from the site config so this adapter carries no name of its
 // own, and only when it is needed, so a broken file stops nobody who names an author.
 const siteName = (root) => parseSiteConfig(readFileSync(join(root, siteConfigFile), 'utf8')).site.name;

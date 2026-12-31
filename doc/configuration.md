@@ -2,7 +2,7 @@
 
 This document explains what belongs in the configuration files. They are JSONC, so line and block
 comments are allowed. Keep the existing key names and `schemaVersion`, and fill in values as
-described here.
+described here. `schemaVersion` and, in `site`, `name`, `url`, `description` and `timezone` are required.
 
 The build, the development server, the commands and the Editor check `content/site.config.jsonc` by the same
 rules. A misspelled name or a value of the wrong kind is refused with the name of the setting. When the
@@ -20,7 +20,7 @@ File: `content/site.config.jsonc`
 - `site.description`: the default SEO description.
 - `site.timezone`: the time zone of content dates.
 - `navigation`: the sections to publish, in menu order. See [Choosing sections](#choosing-sections).
-- `journal.recentEntries`: how many entries the Journal front page shows.
+- `journal.recentEntries`: how many entries the Journal front page shows. Without it the page shows them all.
 - `homepage.layout`: `photography` or `blog`. See [Choosing a home page](#choosing-a-home-page).
 - `homepage.recentWriting`: how many articles the blog home page lists while `writing` is in
   `navigation`, 10 when omitted.
@@ -30,7 +30,8 @@ File: `content/site.config.jsonc`
   decides which are enabled. See [Site analytics](#site-analytics) below.
 - `sections`: the bilingual meta description of each section's landing page (`journal`,
   `collection`, `writing`, `writingArchive`). Falls back to `site.description` when missing.
-- `contact`: the contact details in the Contact area of the About page. Empty strings are not shown.
+- `contact`: the contact details in the Contact area of the About page. Empty strings are not shown, and the
+  whole block can be left out.
 
 ```jsonc
 "contact": {

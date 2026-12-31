@@ -74,4 +74,15 @@ const framework = ({ site, navigation }) => ({
 	},
 });
 
-export default () => framework(buildConfig());
+/** The Editor on the development server needs that server, so the way to repair a refused file is named here. */
+const readConfig = () => {
+	try {
+		return buildConfig();
+	} catch (error) {
+		// Without the file there is nothing to open.
+		if (error.code === 'ENOENT') throw error;
+		throw new Error(`${error.message}\nThe Editor alone still opens the file: \`mise run content:edit\`.`, { cause: error });
+	}
+};
+
+export default () => framework(readConfig());

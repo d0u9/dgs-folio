@@ -9,11 +9,10 @@ const layouts = /** @type {const} */ ({
 });
 
 /** @typedef {keyof typeof layouts} HomeLayout */
-/** @typedef {{ layout?: HomeLayout, recentWriting?: number, featuredCollection?: string }} HomepageConfig */
 
 export const homeLayoutNames = Object.freeze(/** @type {HomeLayout[]} */ (Object.keys(layouts)));
 
-/** The setting with its defaults filled in. @param {HomepageConfig} [homepage] */
+/** The setting with its defaults filled in. @param {{ layout?: HomeLayout, recentWriting?: number }} [homepage] */
 export function resolveHomepage({ layout = homeLayoutNames[0], recentWriting = 10 } = {}) {
 	const chosen = layouts[layout];
 	return { layout, recentWriting, index: 'index' in chosen ? chosen.index : undefined };
