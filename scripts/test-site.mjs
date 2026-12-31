@@ -2,7 +2,7 @@
 
 /** What every site has to say, and `changes`. */
 export const siteConfig = (changes = {}) => ({
-	schemaVersion: 1,
+	schemaVersion: 2,
 	site: { name: 'Example', url: 'https://example.com', description: 'Invented.', timezone: 'Asia/Tokyo' },
 	...changes,
 });

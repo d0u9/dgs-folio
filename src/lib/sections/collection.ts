@@ -5,7 +5,7 @@ import siteConfig from '../site-config';
 import { getCollection } from 'astro:content';
 
 export async function feature(lang: Language): Promise<Feature | undefined> {
-	const entry = getFeaturedCollection(await getCollection('collection'), siteConfig.homepage?.featuredCollection);
+	const entry = getFeaturedCollection(await getCollection('collection'), siteConfig.sections?.collection?.featured);
 	if (!entry) return;
 	const gallery = getCollectionGallery(entry);
 	const { title, description } = getCollectionTranslation(entry, lang);

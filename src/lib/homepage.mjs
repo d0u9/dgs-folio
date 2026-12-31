@@ -1,19 +1,27 @@
 // The home pages a site can choose from, and what `homepage` means when it leaves something out.
 // src/lib/site-schema.mjs says what the setting may hold; what comes here has passed it.
+import { blog } from './home-blog.mjs';
+import { photography } from './home-photography.mjs';
 
-// The first is the default. `index` names the section whose articles the home page lists: that section is
-// published even when it has no listing page and no place in the menu.
-const layouts = /** @type {const} */ ({
-	photography: {},
-	blog: { index: 'writing' },
-});
+/**
+ * Every home page, by the name the configuration has for it; the first is the default. Its settings stand
+ * below that name. Each one declares:
+ * - `settings`: the kind of each of its settings, as src/lib/site-schema.mjs names kinds;
+ * - `index`: the section it lists, which the site therefore has to publish, if there is one;
+ * - `limit(settings)`: how many entries of that section it lists, or undefined for all.
+ */
+export const homeLayouts = Object.freeze({ photography, blog });
 
-/** @typedef {keyof typeof layouts} HomeLayout */
+/** @typedef {keyof typeof homeLayouts} HomeLayout */
+/** @typedef {{ layout?: HomeLayout } & { [Name in HomeLayout]?: object }} HomepageConfig */
 
-export const homeLayoutNames = Object.freeze(/** @type {HomeLayout[]} */ (Object.keys(layouts)));
+export const homeLayoutNames = Object.freeze(/** @type {HomeLayout[]} */ (Object.keys(homeLayouts)));
 
-/** The setting with its defaults filled in. @param {{ layout?: HomeLayout, recentWriting?: number }} [homepage] */
-export function resolveHomepage({ layout = homeLayoutNames[0], recentWriting = 10 } = {}) {
-	const chosen = layouts[layout];
-	return { layout, recentWriting, index: 'index' in chosen ? chosen.index : undefined };
+/** `complete` names the section that the home page lists in full, and that needs no other listing page.
+ * @param {HomepageConfig} [homepage] */
+export function resolveHomepage(homepage = {}) {
+	const { layout = homeLayoutNames[0] } = homepage;
+	const { index, limit } = { index: undefined, limit: () => undefined, ...homeLayouts[layout] };
+	const listed = limit(homepage[layout] ?? {});
+	return { layout, index, limit: listed, complete: listed === undefined ? index : undefined };
 }

@@ -528,10 +528,10 @@ test('saves, deletes and uploads in the gallery it was asked to, whichever is op
 });
 
 test('the singular project workspace follows the projects section', needsChrome, async (t) => {
-	const files = { 'content/site.config.jsonc': siteConfigText({ navigation: ['projects'] }) };
+	const files = { 'content/site.config.jsonc': siteConfigText({ publish: ['projects'] }) };
 	const { editor, evaluate } = await openGallery(t, { files, address: '/project/projects/road' });
 	const file = (await editor.get('/api/config?id=site')).body;
-	assert.equal((await editor.post('/api/config', { ...file, source: siteConfigText({ navigation: [] }) })).status, 200);
+	assert.equal((await editor.post('/api/config', { ...file, source: siteConfigText({ publish: [] }) })).status, 200);
 	await evaluate(allowHolding);
 	const states = await evaluate(async () => {
 		const view = find('#gallery-view');
@@ -547,6 +547,6 @@ test('the singular project workspace follows the projects section', needsChrome,
 });
 
 test('a disabled Collection still opens in the editor without a public gallery link', needsChrome, async (t) => {
-	const { evaluate } = await openGallery(t, { files: { 'content/site.config.jsonc': siteConfigText({ navigation: [] }) } });
+	const { evaluate } = await openGallery(t, { files: { 'content/site.config.jsonc': siteConfigText({ publish: [] }) } });
 	assert.equal(await evaluate(() => document.querySelector('#gallery-view').hidden), true);
 });

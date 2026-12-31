@@ -2,19 +2,27 @@
 // something else. The website, the build, the commands and the Editor's server ask here.
 // Runs under Node only: a browser cannot load the schema library.
 import { z } from 'astro/zod';
-import { homeLayoutNames } from './homepage.mjs';
+import { homeLayoutNames, homeLayouts, resolveHomepage } from './homepage.mjs';
 import { parseJsonc } from './jsonc.mjs';
-import { validNavigation } from './navigation.mjs';
+import { resolveNavigation, validPublish } from './navigation.mjs';
 import { notedProvenances } from './provenance.mjs';
 import { isTimeZone } from './zoned-time.mjs';
 
 export const siteConfigFile = 'content/site.config.jsonc';
+// Goes up when a file that was right would be refused or read differently.
+const schemaVersion = 2;
 
 // A check names what is wrong by a code of `sentences`; the kinds that name none get theirs from `codeOf`.
 const text = z.string();
 const filled = text.min(1, 'setting-empty');
 const count = z.int('setting-not-count').min(1, 'setting-not-count');
 const localized = z.strictObject({ en: text, zh: text }).partial();
+
+// The settings a home page declares for itself, by the kinds it can name.
+const kinds = { count };
+/** @template {object} T @template U @param {T} record @param {(value: T[keyof T]) => U} change @returns {{ [Key in keyof T]: U }} */
+const mapValues = (record, change) => Object.fromEntries(Object.entries(record).map(([key, value]) => [key, change(value)]));
+const homeSettings = mapValues(homeLayouts, ({ settings }) => z.strictObject(mapValues(settings, (kind) => kinds[kind])).partial().optional());
 
 const site = z.strictObject({
 	name: filled,
@@ -50,8 +58,9 @@ const contact = z.strictObject({
 });
 
 const schema = z.strictObject({
-	schemaVersion: z.literal(1),
-	navigation: z.custom(validNavigation, 'invalid-navigation').optional(),
+	schemaVersion: z.literal(schemaVersion),
+	/** The sections with pages, in the order of the menu; all of them when absent. */
+	publish: z.custom(validPublish, 'invalid-publish').optional(),
 	site,
 	/** Third-party analytics. Without it, or with an empty list, the site loads no measurement script. */
 	analytics: z.strictObject({
@@ -60,25 +69,35 @@ const schema = z.strictObject({
 		enabledInDev: z.boolean().optional(),
 	}).optional(),
 	contact: z.strictObject({ email: text.optional(), contacts: z.array(contact).optional() }).optional(),
-	/** How many entries the Journal page lists; all of them when absent. */
-	journal: z.strictObject({ recentEntries: count.optional() }).optional(),
-	writing: z.strictObject({
-		/** Which provenance values earn a note on the article page. A value absent from the map is not
-		 * shown. Without the map every value is. */
-		showProvenance: z.strictObject(Object.fromEntries(notedProvenances.map((value) => [value, z.boolean()]))).partial().optional(),
-	}).optional(),
+	/** `description` is the meta description of the page, here and in `sections`. */
 	homepage: z.strictObject({
 		layout: z.enum(homeLayoutNames).optional(),
-		recentWriting: count.optional(),
-		featuredCollection: text.optional(),
+		description: localized.optional(),
+		...homeSettings,
 	}).optional(),
-	/** Meta descriptions of the landing pages. */
-	sections: z.strictObject({ home: localized, journal: localized, collection: localized, writing: localized, writingArchive: localized }).partial().optional(),
+	/** What belongs to one section, whichever home page the site has. */
+	sections: z.strictObject({
+		/** `featured` is the public name of the Collection that stands for the section on the home page. */
+		collection: z.strictObject({ description: localized, featured: filled }).partial(),
+		writing: z.strictObject({
+			description: localized,
+			archiveDescription: localized,
+			/** Which provenance values earn a note on the article page. A value absent from the map is not
+			 * shown. Without the map every value is. */
+			showProvenance: z.strictObject(Object.fromEntries(notedProvenances.map((value) => [value, z.boolean()]))).partial(),
+		}).partial(),
+		/** `recentEntries` is how many entries the Journal page lists; all of them when absent. */
+		journal: z.strictObject({ description: localized, recentEntries: count }).partial(),
+	}).partial().optional(),
+}).superRefine((config, context) => {
+	const { index } = resolveHomepage(config.homepage);
+	if (index && !resolveNavigation(config).publishes(index)) {
+		context.addIssue({ code: 'custom', message: 'home-needs-section', path: ['publish'], params: { choices: [index] } });
+	}
 });
 
-/** @typedef {z.infer<typeof schema> & { navigation?: import('./navigation.mjs').Section[] }} SiteConfig */
+/** @typedef {z.infer<typeof schema> & { publish?: import('./navigation.mjs').Section[] }} SiteConfig */
 /** @typedef {z.infer<typeof analyticsProvider>} AnalyticsProvider */
-/** @typedef {keyof NonNullable<SiteConfig['sections']>} SectionKey */
 
 // The build says these after the path of the setting. The Editor has its own words for each code.
 const sentences = {
@@ -94,7 +113,9 @@ const sentences = {
 	'setting-bad-wordmark': 'must hold one or two parts',
 	'setting-bad-url': 'must be a full address, such as https://example.com',
 	'setting-bad-timezone': 'must be an IANA time zone, such as Asia/Tokyo',
-	'invalid-navigation': 'must list section names, each at most once',
+	'home-needs-section': 'must hold the section that the chosen home page lists:',
+	'setting-version': 'belongs to another version of the framework, and CHANGELOG.md says what to change. This one reads version',
+	'invalid-publish': 'must list section names, each at most once',
 };
 export const siteProblemCodes = Object.freeze(Object.keys(sentences));
 
@@ -117,11 +138,14 @@ const problemOf = (code, path, choices = '') => {
  * @returns {{ code: string, message: string, values: { path: string, choices: string } }[]}
  */
 export function siteProblems(value) {
+	const version = Object(value).schemaVersion;
+	// Every setting that moved would be reported too, and hide the reason.
+	if (Number.isInteger(version) && version !== schemaVersion) return [problemOf('setting-version', ['schemaVersion'], String(schemaVersion))];
 	const issues = schema.safeParse(value, { error: codeOf }).error?.issues ?? [];
 	const unknown = issues.filter(({ code }) => code === 'unrecognized_keys');
 	return [
 		...unknown.flatMap(({ message, path, keys }) => keys.map((key) => problemOf(message, [...path, key]))),
-		...issues.filter((issue) => !unknown.includes(issue)).map(({ message, path, values }) => problemOf(message, path, values?.join(', '))),
+		...issues.filter((issue) => !unknown.includes(issue)).map(({ message, path, values, params }) => problemOf(message, path, (values ?? params?.choices)?.join(', '))),
 	];
 }
 

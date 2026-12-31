@@ -107,7 +107,7 @@ test('builds the form from the value, opens the first section and searches it', 
 		return result;
 	});
 	assert.deepEqual(page, {
-		names: ['navigation', 'projects', 'collection', 'writing', 'journal', 'about', 'site', 'name', 'timezone', 'contact', 'contacts', 'One', 'label', 'hidden', 'Two', 'label', 'hidden', 'journal', 'recentEntries', 'empty', 'note'],
+		names: ['publish', 'projects', 'collection', 'writing', 'journal', 'about', 'site', 'name', 'timezone', 'contact', 'contacts', 'One', 'label', 'hidden', 'Two', 'label', 'hidden', 'journal', 'recentEntries', 'empty', 'note'],
 		open: [true, true, false, false, false], state: messages['state.hidden'], empty: messages['config.emptyValue'], nothing: 'null', kinds: message('config.items', { count: 2 }),
 		match: { names: ['contact', 'contacts', 'Two', 'label', 'hidden'], status: message('config.found', { count: 2 }), clear: true, adds: 0 },
 		section: { names: ['site', 'timezone'], status: message('config.found', { count: 1 }), clear: true, adds: 0 },
@@ -191,7 +191,7 @@ test('reads the text again after it was edited by hand, and says when it is brok
 		result.scalar = find('fields').textContent;
 		return result;
 	});
-	assert.deepEqual(page, { typed: [messages.unsaved, messages.unsaved], broken: messages['config-not-json'], kept: ['navigation', 'projects', 'collection', 'writing', 'journal', 'about', 'alone'], list: message('config.items', { count: 1 }), scalar: messages['config.notObject'] });
+	assert.deepEqual(page, { typed: [messages.unsaved, messages.unsaved], broken: messages['config-not-json'], kept: ['publish', 'projects', 'collection', 'writing', 'journal', 'about', 'alone'], list: message('config.items', { count: 1 }), scalar: messages['config.notObject'] });
 });
 
 test('saves with the button and the keyboard, and refuses what is broken or changed elsewhere', needsChrome, async (t) => {
@@ -206,7 +206,7 @@ test('saves with the button and the keyboard, and refuses what is broken or chan
 		return [find('message').textContent, find('source-note').textContent, leaving()];
 	}, value, button);
 	const saved = [message('saved', { path: file }), '', false];
-	const [first, second] = [['about'], ['writing']].map((navigation) => siteConfigText({ navigation }));
+	const [first, second] = [['about'], ['writing']].map((publish) => siteConfigText({ publish }));
 	assert.deepEqual(await save(first, true), saved);
 	assert.deepEqual(await save(second, false), saved);
 	assert.equal(await editor.read(file), second);
@@ -274,7 +274,7 @@ test('hides, shows and resizes the text beside the form, and remembers the width
 test('keeps to the file that was asked for last, and answers belong to the file they were asked for', needsChrome, async (t) => {
 	const { editor, evaluate } = await openConfig(t);
 	await evaluate(allowHolding);
-	const typed = siteConfigText({ navigation: ['about'] });
+	const typed = siteConfigText({ publish: ['about'] });
 	const about = await editor.read('content/about/about.zh.json');
 	const page = await evaluate(async (typedSite) => {
 		const result = {};
@@ -343,13 +343,13 @@ test('the site form orders sections, closes all and restores one without changin
 	});
 	const saved = await editor.read(file);
 	assert.ok(saved.includes('// Kept.'));
-	assert.deepEqual(JSON.parse(saved.replace('// Kept.', '')).navigation, ['writing']);
+	assert.deepEqual(JSON.parse(saved.replace('// Kept.', '')).publish, ['writing']);
 });
 
 test('an open tab sees the restarted server and the intersection of saved and live routes', needsChrome, async (t) => {
-	const { editor, evaluate } = await openConfig(t, { navigation: resolveNavigation({ navigation: ['writing'] }) });
+	const { editor, evaluate } = await openConfig(t, { navigation: resolveNavigation({ publish: ['writing'] }) });
 	const file = (await editor.get('/api/config?id=site')).body;
-	const saved = await editor.post('/api/config', { ...file, source: siteConfigText({ navigation: ['journal'] }) });
+	const saved = await editor.post('/api/config', { ...file, source: siteConfigText({ publish: ['journal'] }) });
 	assert.equal(saved.status, 200);
 	assert.equal(saved.body.restart, true);
 	const state = () => evaluate(async () => {
@@ -357,14 +357,14 @@ test('an open tab sees the restarted server and the intersection of saved and li
 		return request('/api/sections');
 	});
 	assert.deepEqual(await state(), { visible: [], pending: ['journal'], restart: true });
-	await editor.restart(resolveNavigation({ navigation: ['journal'] }));
+	await editor.restart(resolveNavigation({ publish: ['journal'] }));
 	assert.deepEqual(await state(), { visible: ['journal'], pending: [], restart: false });
 });
 
 test('an answer from the form cannot replace newer source or undo a save', needsChrome, async (t) => {
 	const { editor, evaluate } = await openConfig(t);
 	await evaluate(allowHolding);
-	const expected = siteConfigText({ navigation: ['about'], site: { ...siteConfig().site, description: 'My draft' } });
+	const expected = siteConfigText({ publish: ['about'], site: { ...siteConfig().site, description: 'My draft' } });
 	const typed = await evaluate(async (draft) => {
 		const release = hold('/api/config/edit');
 		const check = document.querySelector('.config-navigation input[value="writing"]');
@@ -389,7 +389,7 @@ test('a late reading of the source cannot restore old array positions', needsChr
 	const result = await evaluate(async () => {
 		const input = find('editor');
 		const type = (name) => {
-			input.value = JSON.stringify({ navigation: [name] });
+			input.value = JSON.stringify({ publish: [name] });
 			input.dispatchEvent(new Event('input'));
 			input.dispatchEvent(new Event('change'));
 		};

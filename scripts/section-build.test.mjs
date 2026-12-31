@@ -43,7 +43,7 @@ async function fixture(t) {
 async function build(root, section, changes = {}) {
 	const file = join(root, 'content/site.config.jsonc');
 	const config = parseJsonc(await readFile(file, 'utf8'), file);
-	await writeFile(file, JSON.stringify({ ...config, navigation: [section], ...changes }));
+	await writeFile(file, JSON.stringify({ ...config, publish: [section], ...changes }));
 	const cli = join(root, 'node_modules/astro/bin/astro.mjs');
 	await run(process.execPath, [cli, 'build'], { cwd: root });
 }
@@ -96,7 +96,7 @@ test('every home page a site can choose shows its own content', async (t) => {
 	assert.deepEqual(Object.keys(homePages), homeLayoutNames, 'Say what a new home page shows');
 	for (const [layout, { lead, entries }] of Object.entries(homePages)) {
 		const root = await fixture(t);
-		await build(root, 'writing', { navigation: ['projects', 'collection', 'writing', 'journal', 'about'], homepage: { layout } });
+		await build(root, 'writing', { publish: ['projects', 'collection', 'writing', 'journal', 'about'], homepage: { layout } });
 		const home = await readFile(join(root, 'dist/index.html'), 'utf8');
 		const main = home.slice(home.indexOf('<main'), home.indexOf('</main>')).replaceAll(/ data-astro-cid-\w+/g, '');
 		assert.match(main, lead, layout);
@@ -107,7 +107,7 @@ test('every home page a site can choose shows its own content', async (t) => {
 
 test('the blog home page lists the latest articles, then the other sections', async (t) => {
 	const root = await fixture(t);
-	await build(root, 'writing', { navigation: ['about', 'writing'], homepage: { layout: 'blog', recentWriting: 2 } });
+	await build(root, 'writing', { publish: ['about', 'writing'], homepage: { layout: 'blog', blog: { recentWriting: 2 } } });
 	for (const prefix of ['', '/zh']) {
 		const home = await readFile(join(root, 'dist', prefix, 'index.html'), 'utf8');
 		const main = home.slice(home.indexOf('<main'), home.indexOf('</main>'));
@@ -143,9 +143,9 @@ test('publishes the examples of an essay as they are, and none of a draft', asyn
 	assert.doesNotMatch(await readFile(join(dist, 'sitemap-0.xml'), 'utf8'), /demos/);
 });
 
-test('the blog home page stands in for a Writing section that is left out', async (t) => {
+test('a blog home page that lists every article is the only list of them', async (t) => {
 	const root = await fixture(t);
-	await build(root, 'about', { homepage: { layout: 'blog', recentWriting: 2 } });
+	await build(root, 'about', { publish: ['about', 'writing'], homepage: { layout: 'blog' } });
 	const dist = join(root, 'dist');
 	const outputs = await readdir(dist, { recursive: true });
 	for (const prefix of ['', 'zh/']) {
@@ -165,10 +165,10 @@ test('a site without contacts or a Journal setting builds both pages, with every
 	const root = await fixture(t);
 	const page = (name) => readFile(join(root, 'dist', name, 'index.html'), 'utf8');
 	const entries = (html) => new Set(html.match(/\/journal\/\d{4}\/#[^"]+/g)).size;
-	await build(root, 'journal', { navigation: ['journal', 'about'], journal: { recentEntries: 1 } });
+	await build(root, 'journal', { publish: ['journal', 'about'], sections: { journal: { recentEntries: 1 } } });
 	assert.match(await page('about'), /<span data-email-address/);
 	assert.equal(entries(await page('journal')), 1);
-	await build(root, 'journal', { navigation: ['journal', 'about'], contact: undefined, journal: undefined });
+	await build(root, 'journal', { publish: ['journal', 'about'], contact: undefined, sections: undefined });
 	assert.doesNotMatch(await page('about'), /<span data-email-address/);
 	assert.ok(entries(await page('journal')) > 1);
 });
@@ -183,10 +183,16 @@ test('the build refuses an unknown home page', async (t) => {
 
 test('the build refuses a blog home page without room for an article', async (t) => {
 	const root = await fixture(t);
-	await assert.rejects(build(root, 'writing', { homepage: { layout: 'blog', recentWriting: 0 } }), (error) => {
-		assert.match(error.stderr, /homepage[.]recentWriting must be a whole number of at least 1/);
+	await assert.rejects(build(root, 'writing', { homepage: { layout: 'blog', blog: { recentWriting: 0 } } }), (error) => {
+		assert.match(error.stderr, /homepage[.]blog[.]recentWriting must be a whole number of at least 1/);
 		return true;
 	});
+});
+
+test('the build refuses a blog home page without articles, and a file of another version', async (t) => {
+	const root = await fixture(t);
+	await assert.rejects(build(root, 'about', { homepage: { layout: 'blog' } }), ({ stderr }) => /publish must hold the section .*: writing/.test(stderr));
+	await assert.rejects(build(root, 'about', { schemaVersion: 1 }), ({ stderr }) => /another version of the framework.*CHANGELOG[.]md/.test(stderr));
 });
 
 test('a section enabled after the start stays out of the site until a restart', async (t) => {
@@ -196,7 +202,7 @@ test('a section enabled after the start stays out of the site until a restart', 
 import folio from '../index.mjs';
 const config = folio();
 const file = 'content/site.config.jsonc';
-writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), navigation: ['about', 'writing'] }));
+writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), publish: ['about', 'writing'] }));
 export default config;
 `);
 	await build(root, 'writing');
@@ -209,7 +215,7 @@ test('the photography home page keeps its order when one of its sections is clos
 	const pages = { collection: '/collection/encounters/', projects: '/projects/mock-project/', journal: '/journal/2026/#2026/260831-0830' };
 	for (const closed of Object.keys(pages)) {
 		const root = await fixture(t);
-		await build(root, 'about', { navigation: ['about', 'journal', 'writing', 'projects', 'collection'].filter((section) => section !== closed) });
+		await build(root, 'about', { publish: ['about', 'journal', 'writing', 'projects', 'collection'].filter((section) => section !== closed) });
 		const [lead, ...others] = Object.keys(pages).filter((section) => section !== closed).map((section) => pages[section]);
 		for (const prefix of ['', '/zh']) {
 			const home = await readFile(join(root, 'dist', prefix, 'index.html'), 'utf8');
@@ -221,12 +227,12 @@ test('the photography home page keeps its order when one of its sections is clos
 });
 
 test('the not-found page keeps its links whatever the order of the menu, without those of closed sections', async (t) => {
-	for (const [navigation, expected] of [
+	for (const [publish, expected] of [
 		[['about', 'journal', 'writing', 'collection', 'projects'], ['/', '/collection/', '/writing/', '/journal/']],
 		[['about', 'journal', 'writing', 'projects'], ['/', '/writing/', '/journal/']],
 	]) {
 		const root = await fixture(t);
-		await build(root, 'about', { navigation });
+		await build(root, 'about', { publish });
 		for (const [file, prefix] of [['404.html', ''], ['zh/404/index.html', '/zh']]) {
 			const page = await readFile(join(root, 'dist', file), 'utf8');
 			const links = page.match(/<p class="links"[^>]*>([\s\S]*?)<\/p>/)[1];

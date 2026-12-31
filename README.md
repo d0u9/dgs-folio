@@ -22,8 +22,10 @@ mise run setup
 in `content/`, and set the name and address of the site in `content/site.config.jsonc`
 ([all settings](doc/configuration.md)).
 
-The example opens with a large photograph. For a blog, set `homepage.layout` to `"blog"` in the same file: the home
-page then lists your articles. See [Choosing a home page](doc/configuration.md#choosing-a-home-page).
+In the same file, `publish` lists the sections your site has, `homepage` decides what its first page looks like, and
+`sections` holds the settings of each section. The example opens with a large photograph. For a blog, set
+`homepage.layout` to `"blog"`: the home page then lists your articles. See
+[Choosing a home page](doc/configuration.md#choosing-a-home-page).
 
 | Command | What it does |
 | --- | --- |
@@ -31,10 +33,14 @@ page then lists your articles. See [Choosing a home page](doc/configuration.md#c
 | `mise run new:writing <name>` | starts an article |
 | `mise run preview` | builds the site and shows it at <http://localhost:4321/> |
 | `mise run dev` | shows each change while you write, with an Editor at <http://localhost:4321/editor/> |
+| `mise run content:edit` | opens the Editor alone, also when a mistake in the configuration keeps the site from starting |
 | `mise run update` | takes the newest version of the framework |
 
 `preview` and `dev` take `--port 8080` and `--host 0.0.0.0`; the second shows the site, but never the Editor, to other
 devices on your network.
+
+An update can ask for a change in your files. The build then stops and names it, your files stay as they are, and the
+[changelog](CHANGELOG.md) says what to change. Commit that change together with the update.
 
 ### Putting it online, with Cloudflare as an example
 
@@ -127,6 +133,7 @@ where needed. The site loads no separate client-side JavaScript bundle.
 ## Documentation
 
 - [Site configuration](doc/configuration.md)
+- [What to change after an update](CHANGELOG.md)
 - [Publishing content](doc/content-publishing.md)
 - [WeChat drafts](doc/wechat-drafts.md)
 - [Local content editor](tools/gallery-editor/README.md)

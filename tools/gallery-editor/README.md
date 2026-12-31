@@ -672,17 +672,16 @@ changes, switching the template or workspace first asks whether to discard them.
 
 Open the site configuration and expand Sections and order. A switch controls whether
 the section has pages in both languages. Use the arrows to order enabled sections in the menu and
-on the homepage. Disabled sections remain below them. Enabling one puts it last. All projects
+on the blog home page. Disabled sections remain below them. Enabling one puts it last. All projects
 move together. Saving changes only the configuration. The photographs, entries and drafts remain
 editable even when their public links and previews are unavailable.
 
-The source shows the ordered `navigation` array. Without the field, every section is available in
-the default order. An empty list closes every section, except that the blog home page still
-publishes the articles. The editor checks the whole site configuration
+The source shows the ordered `publish` array. Without the field, every section is available in
+the default order. An empty list closes every section. The editor checks the whole site configuration
 before saving, by the rules of the build, and names the first setting that is wrong. The Editor checks the saved configuration and the current server when
 you enter a workspace or refocus the tab. A disabled workspace keeps its files but loses the
-link to the public page. With the blog home page, Writing keeps its article pages and links when
-its switch is off: the home page lists the articles instead. A section published since the server
+link to the public page. The blog home page lists the articles, so the Editor
+refuses to save it while Writing is off. A section published since the server
 started says that it waits for a restart. When the editor asks for a restart, restart the development server.
 Returning to the open tab refreshes its links without discarding edits. Rebuild to update the public
 output.

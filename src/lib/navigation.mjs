@@ -1,6 +1,6 @@
 import { resolveHomepage } from './homepage.mjs';
 
-// Registration order is the default publication order when the author omits navigation.
+// Registration order is the default publication order when the author omits `publish`.
 const registry = /** @type {const} */ ({
 	projects: { label: 'section.project' },
 	collection: { label: 'section.collection' },
@@ -14,59 +14,62 @@ const registry = /** @type {const} */ ({
 const sectionNames = Object.freeze(/** @type {Section[]} */ (Object.keys(registry)));
 
 /** @param {unknown} value */
-export const validNavigation = (value = sectionNames) =>
+export const validPublish = (value = sectionNames) =>
 	Array.isArray(value) && new Set(value).size === value.length && value.every((key) => typeof key === 'string' && Object.hasOwn(registry, key));
 
 /** @param {readonly Section[]} one @param {readonly Section[]} other */
 const sameSections = (one, other) => new Set(one).symmetricDifference(new Set(other)).size === 0;
 
 /** @typedef {import('./homepage.mjs').HomeLayout} HomeLayout */
-/** @typedef {{ navigation?: readonly Section[], homepage?: Parameters<typeof resolveHomepage>[0] }} NavigationConfig */
-/** @typedef {{ sections: readonly Section[], published: readonly Section[], layout: HomeLayout }} Running */
+/** @typedef {{ publish?: readonly Section[], homepage?: import('./homepage.mjs').HomepageConfig }} NavigationConfig */
+/** @typedef {{ sections: readonly Section[], published: readonly Section[], layout: HomeLayout }} Menu */
 
 /**
- * Two questions about a section: `includes` tells whether it has a listing page and a place in the menu,
- * `publishes` whether its content has pages at all. The configuration has passed src/lib/site-schema.mjs.
- * @param {NavigationConfig} config
+ * Two questions about a section: `publishes` tells whether its content has pages at all, `includes` whether it
+ * also has a listing page and a place in the menu.
+ * @param {Menu} menu
  */
-export function resolveNavigation({ navigation = sectionNames, homepage }) {
-	const { layout, index } = resolveHomepage(homepage);
-	const enabled = new Set(navigation);
-	const sections = Object.freeze([...enabled]);
+function describeMenu({ sections, published, layout }) {
 	/** @param {Section} section */
-	const includes = (section) => enabled.has(section);
-	/** @type {readonly Section[]} */
-	const published = Object.freeze(index && !includes(index) ? [...sections, index] : [...sections]);
+	const includes = (section) => sections.includes(section);
 	/** @param {Section} section */
 	const publishes = (section) => published.includes(section);
 	/** @param {Section} key @returns {key is TaggedSection} */
 	const supportsTags = (key) => 'tags' in registry[key];
 	const tagged = Object.freeze(published.filter(supportsTags));
-	/** @param {Section} section @param {boolean} on */
-	const toggle = (section, on) => on === includes(section) ? sections
-		: on ? [...sections, section] : sections.filter((id) => id !== section);
+	/** What `publish` becomes. @param {Section} section @param {boolean} on */
+	const toggle = (section, on) => on === publishes(section) ? published
+		: on ? [...published, section] : published.filter((id) => id !== section);
 	const inactiveInputs = () => sectionNames.filter((key) => !publishes(key)).flatMap((key) => {
 		const item = registry[key];
 		const feature = `./sections/${key}.ts`;
 		return 'files' in item ? [feature, item.files] : [feature];
 	});
 	const ordered = () => sections.map((id) => ({ id, ...registry[id] }));
-	const choices = () => [...sections, ...sectionNames.filter((key) => !includes(key))].map((section) => ({
-		section, enabled: includes(section),
+	const choices = () => [...published, ...sectionNames.filter((key) => !publishes(key))].map((section) => ({
+		section, enabled: publishes(section),
 	}));
-	/** @param {Running} running */
-	const needsRestart = (running) => !sameSections(sections, running.sections) || !sameSections(published, running.published);
-	/** Which sections have public pages. @param {Running} [running] */
+	/** Which sections have public pages. @param {Menu} [running] */
 	const preview = (running) => ({
 		visible: published.filter((id) => !running || running.published.includes(id)),
 		// Published since the server started: the pages exist only after a restart.
 		pending: published.filter((id) => running && !running.published.includes(id)),
-		restart: Boolean(running && needsRestart(running)),
+		restart: Boolean(running && !(sameSections(sections, running.sections) && sameSections(published, running.published))),
 	});
-	/** What a server that started with `running` can show of this configuration. @param {Running} running */
-	const during = (running) => resolveNavigation({
-		navigation: sections.filter((id) => running.sections.includes(id)),
-		homepage: { layout: !index || running.published.includes(index) ? layout : running.layout },
+	return { sections, published, layout, inactiveInputs, ordered, choices, includes, publishes, tagged, toggle, preview };
+}
+
+/** What the site publishes and what its menu shows. The configuration has passed src/lib/site-schema.mjs.
+ * @param {NavigationConfig} config */
+export function resolveNavigation({ publish = sectionNames, homepage }) {
+	const { layout, index, complete } = resolveHomepage(homepage);
+	const published = Object.freeze([...publish]);
+	const sections = Object.freeze(published.filter((section) => section !== complete));
+	/** What a server that started with `running` can show of this configuration. @param {Menu} running */
+	const during = (running) => describeMenu({
+		published: published.filter((id) => running.published.includes(id)),
+		sections: sections.filter((id) => running.sections.includes(id)),
+		layout: !index || running.published.includes(index) ? layout : running.layout,
 	});
-	return { sections, published, layout, inactiveInputs, ordered, choices, includes, publishes, tagged, toggle, preview, during };
+	return { ...describeMenu({ sections, published, layout }), during };
 }

@@ -4,7 +4,7 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import LocalizedDate from './LocalizedDate.astro';
 import Photo from './Photo.astro';
-import siteConfig, { sectionDescription } from '../lib/site-config';
+import siteConfig, { pageDescription } from '../lib/site-config';
 import { homeFeatures } from '../lib/home';
 import { type Language, textsFor } from '../lib/locale.mjs';
 
@@ -13,7 +13,7 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = textsFor(lang);
-const homeDescription = sectionDescription('home', lang);
+const homeDescription = pageDescription('home', lang);
 const features = await homeFeatures(lang, { only: ['collection', 'projects', 'journal'] });
 // A site that publishes none of these shows what it has.
 const [lead, ...others] = features.length > 0 ? features : await homeFeatures(lang);

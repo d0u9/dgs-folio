@@ -99,10 +99,10 @@ test('saves a config file and a template, and refuses JSON that does not parse',
 	const editor = await startEditor(t);
 	const config = (await editor.get('/api/config?id=site')).body;
 	assert.equal((await editor.post('/api/config', { ...config, source: '{ broken' })).status, 400);
-	for (const navigation of [['writing', 'writing'], ['unknown'], false, null]) {
-		const result = await editor.post('/api/config', { ...config, source: siteConfigText({ navigation }) });
+	for (const publish of [['writing', 'writing'], ['unknown'], false, null]) {
+		const result = await editor.post('/api/config', { ...config, source: siteConfigText({ publish }) });
 		assert.equal(result.status, 400);
-		assert.equal(result.body.code, 'invalid-navigation');
+		assert.equal(result.body.code, 'invalid-publish');
 	}
 	assert.equal(await editor.read('content/site.config.jsonc'), config.source);
 	assert.equal((await editor.post('/api/config', { ...config, source: siteConfigText() })).status, 200);
@@ -130,13 +130,13 @@ test('discards tracked and untracked changes, and commits what is staged', async
 test('section edits keep JSONC comments, escaped names and the final comma', async (t) => {
 	const editor = await startEditor(t);
 	const source = [
-		'{', '  "navigation": [', '    // First essay', '    "writing", // Text',
+		'{', '  "publish": [', '    // First essay', '    "writing", // Text',
 		'    /* Pictures */ "collection",', '    // Notes', '    "jo\\u0075rnal", // Last', '  ],', '  "unrelated": 1', '}', '',
 	].join('\r\n');
 	const edit = async (before, value) => {
-		const result = await editor.post('/api/config/edit', { source: before, path: ['navigation'], value });
+		const result = await editor.post('/api/config/edit', { source: before, path: ['publish'], value });
 		assert.equal(result.status, 200);
-		assert.deepEqual(result.body.value.navigation, value);
+		assert.deepEqual(result.body.value.publish, value);
 		assert.equal(result.body.value.unrelated, 1);
 		for (const comment of ['// First essay', '// Text', '/* Pictures */', '// Notes', '// Last']) {
 			assert.equal(result.body.source.split(comment).length, 2, comment);
@@ -156,20 +156,22 @@ test('section edits keep JSONC comments, escaped names and the final comma', asy
 
 test('turning a last section on or off keeps comments in a single line list', async (t) => {
 	const editor = await startEditor(t);
-	const source = '{"navigation":["writing" /* first */, "about" /* intro */]}';
-	const edit = async (source, value) => (await editor.post('/api/config/edit', { source, path: ['navigation'], value })).body;
+	const source = '{"publish":["writing" /* first */, "about" /* intro */]}';
+	const edit = async (source, value) => (await editor.post('/api/config/edit', { source, path: ['publish'], value })).body;
 	const fewer = await edit(source, ['writing']);
-	assert.deepEqual(fewer.value.navigation, ['writing']);
+	assert.deepEqual(fewer.value.publish, ['writing']);
 	assert.match(fewer.source, /first.*intro/);
 	const more = await edit(fewer.source, ['writing', 'about']);
-	assert.deepEqual(more.value.navigation, ['writing', 'about']);
+	assert.deepEqual(more.value.publish, ['writing', 'about']);
 	assert.match(more.source, /first.*intro/);
 });
 
 test('refuses a site configuration that would stop the build, on saving and on reading', async (t) => {
 	for (const [changes, code, path] of [
 		[{ homepage: { layout: 'magazine' } }, 'setting-choice', 'homepage.layout'],
-		[{ homepage: { recentWriting: 0 } }, 'setting-not-count', 'homepage.recentWriting'],
+		[{ homepage: { blog: { recentWriting: 0 } } }, 'setting-not-count', 'homepage.blog.recentWriting'],
+		[{ publish: [], homepage: { layout: 'blog' } }, 'home-needs-section', 'publish'],
+		[{ schemaVersion: 1 }, 'setting-version', 'schemaVersion'],
 		[{ hompage: {} }, 'setting-unknown', 'hompage'],
 	]) {
 		const source = siteConfigText(changes);

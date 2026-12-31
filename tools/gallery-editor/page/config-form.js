@@ -1,7 +1,7 @@
 // The form of a configuration file. A file is arbitrary JSON with comments, so the form is built from
 // the value rather than from a schema: objects and arrays become groups, everything else becomes one
 // control. A change is handed to `edit`; the form itself writes nothing.
-import { resolveNavigation, validNavigation } from '../lib/navigation.mjs';
+import { resolveNavigation, validPublish } from '../lib/navigation.mjs';
 import { countOf, describe, rawNameOf, searchTextOf, stateOf, treeMatches } from './config-names.js';
 import { el } from './elements.js';
 import { text } from './server.js';
@@ -81,7 +81,7 @@ export class ConfigForm {
 		const site = kind === 'site';
 		if (site) this.#navigation(root, value);
 		for (const [name, item] of Object.entries(value)) {
-			if (site && name === 'navigation') continue;
+			if (site && name === 'publish') continue;
 			if (this.#query && !treeMatches([name], item, this.#query)) continue;
 			root.append(this.#withActions(this.#node([name], item), [], value, name));
 		}
@@ -91,14 +91,14 @@ export class ConfigForm {
 	}
 
 	#navigation(root, value) {
-		const path = ['navigation'];
-		const meta = describe(path, value.navigation);
-		if (!validNavigation(value.navigation)) {
-			root.append(el('p', { className: 'config-empty', textContent: text('invalid-navigation') }));
+		const path = ['publish'];
+		const meta = describe(path, value.publish);
+		if (!validPublish(value.publish)) {
+			root.append(el('p', { className: 'config-empty', textContent: text('invalid-publish') }));
 			return;
 		}
 		// Only the menu is edited here, so a layout still being typed does not matter.
-		const menu = resolveNavigation({ navigation: value.navigation });
+		const menu = resolveNavigation({ publish: value.publish });
 		const choices = menu.choices();
 		const terms = [meta.title, meta.raw, ...choices.map(({ section, enabled }) => searchTextOf([...path, section], enabled))];
 		if (this.#query && !terms.join(' ').toLocaleLowerCase().includes(this.#query)) return;
@@ -112,16 +112,16 @@ export class ConfigForm {
 			input.defaultChecked = enabled;
 			const actions = el('div', { className: 'config-row-actions' });
 			if (enabled) {
-				const [up, down] = this.#moveButtons(path, menu.sections, index, (next) => this.#changeMenu(next));
+				const [up, down] = this.#moveButtons(path, menu.published, index, (next) => this.#changeMenu(next));
 				up.disabled = index === 0;
-				down.disabled = index === menu.sections.length - 1;
+				down.disabled = index === menu.published.length - 1;
 				actions.append(up, down);
 			}
 			const head = fieldHead(field);
 			head.append(actions);
 			body.append(el('div', { className: 'config-field config-field-boolean' }, head, toggle));
 		}
-		const group = this.#details(path, menu.sections, body);
+		const group = this.#details(path, menu.published, body);
 		group.classList.add('config-navigation');
 		root.append(group);
 	}
@@ -132,7 +132,7 @@ export class ConfigForm {
 		if (panel.hasAttribute('aria-busy')) return;
 		panel.setAttribute('aria-busy', 'true');
 		try {
-			await this.#edit(['navigation'], next);
+			await this.#edit(['publish'], next);
 		} finally {
 			panel.removeAttribute('aria-busy');
 			if (panel.isConnected) panel.querySelectorAll('input').forEach((input) => { input.checked = input.defaultChecked; });
@@ -215,7 +215,7 @@ export class ConfigForm {
 	// a short directory rather than a fully expanded JSON dump.
 	#isOpen(path, key) {
 		if (this.#query || this.#opened.has(key)) return true;
-		return !this.#closed.has(key) && path.length === 1 && ['site', 'navigation'].includes(path[0]);
+		return !this.#closed.has(key) && path.length === 1 && ['site', 'publish'].includes(path[0]);
 	}
 
 	#summary(path, value) {

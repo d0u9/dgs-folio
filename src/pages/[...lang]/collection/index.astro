@@ -1,6 +1,6 @@
 ---
 import EditorialPage from '../../../layouts/EditorialPage.astro';
-import { sectionDescription } from '../../../lib/site-config';
+import { pageDescription } from '../../../lib/site-config';
 import { compareCollections } from '../../../lib/collection';
 import { getCollection } from 'astro:content';
 import { collectionHref, getCollectionGallery, getCollectionTranslation } from '../../../lib/collection';
@@ -19,7 +19,7 @@ const t = textsFor(lang);
 <EditorialPage
 	class="collection-list"
 	title={t('section.collection')}
-	description={sectionDescription('collection', lang)}
+	description={pageDescription('collection', lang)}
 	current="collection"
 	lang={lang}
 	heading={{ title: t('section.collection') }}

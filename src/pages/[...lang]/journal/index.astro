@@ -2,7 +2,7 @@
 import { textsFor } from '../../../lib/locale.mjs';
 import EditorialPage from '../../../layouts/EditorialPage.astro';
 import JournalStream from '../../../components/JournalStream.astro';
-import siteConfig, { sectionDescription } from '../../../lib/site-config';
+import siteConfig, { pageDescription } from '../../../lib/site-config';
 import { getJournalYears, recentJournal } from '../../../lib/journal';
 import { journalYearAddress } from '../../../lib/page-address.mjs';
 import { inBothLanguages } from '../../../lib/language-routes.mjs';
@@ -10,7 +10,7 @@ import { inBothLanguages } from '../../../lib/language-routes.mjs';
 export const getStaticPaths = inBothLanguages();
 
 const entries = await recentJournal();
-const RECENT_LIMIT = siteConfig.journal?.recentEntries ?? entries.length;
+const RECENT_LIMIT = siteConfig.sections?.journal?.recentEntries ?? entries.length;
 const recentEntries = entries.slice(0, RECENT_LIMIT);
 const years = getJournalYears(entries);
 const { lang } = Astro.props;
@@ -19,7 +19,7 @@ const t = textsFor(lang);
 
 <EditorialPage
 	title={t('section.journal')}
-	description={sectionDescription('journal', lang)}
+	description={pageDescription('journal', lang)}
 	current="journal"
 	lang={lang}
 	heading={{ title: t('section.journal'), variant: 'journal', description: t('journal.introduction') }}

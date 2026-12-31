@@ -310,7 +310,7 @@ test('saves and uploads in the entry it was asked to, whichever is open by then'
 });
 
 test('an unpublished workspace keeps the files editable without public or preview links', needsChrome, async (t) => {
-	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': siteConfigText({ navigation: ['about'] }) });
+	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': siteConfigText({ publish: ['about'] }) });
 	const result = await evaluate(async () => {
 		const state = () => [find('#content-view').hidden, find('#content-preview').hidden, find('#content-view-note').textContent];
 		const views = [state()];
@@ -323,15 +323,15 @@ test('an unpublished workspace keeps the files editable without public or previe
 });
 
 test('a wrong site configuration is named, not taken for a section that is off', needsChrome, async (t) => {
-	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': siteConfigText({ homepage: { recentWriting: 0 } }) });
+	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': siteConfigText({ homepage: { blog: { recentWriting: 0 } } }) });
 	const shown = await evaluate(() => [find('#content-view').hidden, find('#content-view-note').hidden, find('#content-view-note').textContent]);
-	assert.deepEqual(shown, [true, false, message('setting-not-count', { path: 'homepage.recentWriting' })]);
+	assert.deepEqual(shown, [true, false, message('setting-not-count', { path: 'homepage.blog.recentWriting' })]);
 });
 
 test('a second editor can turn off links without reloading the first or losing a draft', needsChrome, async (t) => {
-	const { editor, evaluate } = await openContent(t, '/writing', {}, resolveNavigation({ navigation: ['writing'] }));
+	const { editor, evaluate } = await openContent(t, '/writing', {}, resolveNavigation({ publish: ['writing'] }));
 	const file = (await editor.get('/api/config?id=site')).body;
-	const save = (navigation, version) => editor.post('/api/config', { id: 'site', version, source: siteConfigText({ navigation }) });
+	const save = (publish, version) => editor.post('/api/config', { id: 'site', version, source: siteConfigText({ publish }) });
 	await evaluate(allowHolding);
 	const set = async (off) => evaluate(async (hidden) => {
 		const link = find('#content-view');
@@ -352,16 +352,16 @@ test('a second editor can turn off links without reloading the first or losing a
 	const closed = await save([], file.version);
 	assert.deepEqual(await set(true), [false, original]);
 	await save(['writing'], closed.body.version);
-	await editor.restart(resolveNavigation({ navigation: [] }));
+	await editor.restart(resolveNavigation({ publish: [] }));
 	assert.deepEqual(await set(true), [false, original]);
-	await editor.restart(resolveNavigation({ navigation: ['writing'] }));
+	await editor.restart(resolveNavigation({ publish: ['writing'] }));
 	assert.deepEqual(await set(false), [true, original]);
 	await evaluate(async () => {
 		answers.push(true);
 		entryNamed('first').click();
 		await until(() => !find('#content-preview').hidden);
 	});
-	await editor.restart(resolveNavigation({ navigation: [] }));
+	await editor.restart(resolveNavigation({ publish: [] }));
 	const preview = await evaluate(async () => {
 		const link = find('#content-preview');
 		const before = link.getAttribute('href');

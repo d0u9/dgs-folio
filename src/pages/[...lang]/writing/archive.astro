@@ -1,6 +1,6 @@
 ---
 import EditorialPage from '../../../layouts/EditorialPage.astro';
-import { sectionDescription } from '../../../lib/site-config';
+import { pageDescription } from '../../../lib/site-config';
 import { getCollection } from 'astro:content';
 import { getWritingTranslation, isArchived, sortWriting, writingHref, writingIndexHref } from '../../../lib/writing';
 import { textsFor } from '../../../lib/locale.mjs';
@@ -16,7 +16,7 @@ const archived = (await getCollection('writing', isArchived)).sort(sortWriting);
 
 <EditorialPage
 	title={t('writing.archive')}
-	description={sectionDescription('writingArchive', lang)}
+	description={pageDescription('writingArchive', lang)}
 	current="writing"
 	lang={lang}
 	noindex

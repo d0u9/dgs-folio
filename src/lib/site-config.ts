@@ -1,7 +1,7 @@
 import rawSiteConfig from '/content/site.config.jsonc?raw';
 import { resolveNavigation, type NavigationConfig } from './navigation.mjs';
 import { resolveHomepage } from './homepage.mjs';
-import { parseSiteConfig, type SectionKey } from './site-schema.mjs';
+import { parseSiteConfig } from './site-schema.mjs';
 import { notedProvenances } from './provenance.mjs';
 import type { Language } from './locale.mjs';
 
@@ -15,9 +15,9 @@ const running = resolveNavigation(__RUNNING_NAVIGATION__);
  * section enabled since the start has no routes or inputs yet, so it waits for a restart. */
 export const navigation = resolveNavigation(siteConfig).during(running);
 
-/** How many articles a home page lists that is not the full list. The home page itself is `navigation.layout`,
- * which can differ from the saved one until a restart. */
-export const { recentWriting } = resolveHomepage(siteConfig.homepage);
+/** How many entries the home page lists of the section it leads with, or undefined for all. The home page itself is
+ * `navigation.layout`, which can differ from the saved one until a restart. */
+export const { limit: homeLimit } = resolveHomepage(siteConfig.homepage);
 
 /** The contacts the site shows. One that is hidden or has no text yet is not ready to show. */
 export const visibleContacts = (siteConfig.contact?.contacts ?? []).filter((contact) => !contact.hidden && contact.text);
@@ -28,14 +28,23 @@ export const visibleContacts = (siteConfig.contact?.contacts ?? []).filter((cont
  */
 export const showsWritingProvenance = (provenance: string) => {
 	if (!notedProvenances.includes(provenance)) return false;
-	const switches: Record<string, boolean | undefined> | undefined = siteConfig.writing?.showProvenance;
+	const switches: Record<string, boolean | undefined> | undefined = siteConfig.sections?.writing?.showProvenance;
 	// No map at all is the unconfigured site, which shows every note. Once the map exists it is
 	// the whole answer: a missing key is an unticked box.
 	return switches === undefined ? true : switches[provenance] === true;
 };
 
-/** Meta description for a section landing page, falling back to the site description. */
-export const sectionDescription = (key: SectionKey, lang: Language) =>
-	siteConfig.sections?.[key]?.[lang] ?? siteConfig.sections?.[key]?.en ?? siteConfig.site.description;
+const { homepage, sections } = siteConfig;
+const descriptions = {
+	home: homepage?.description,
+	collection: sections?.collection?.description,
+	writing: sections?.writing?.description,
+	writingArchive: sections?.writing?.archiveDescription,
+	journal: sections?.journal?.description,
+};
+
+/** Meta description of a landing page, falling back to the site description. */
+export const pageDescription = (page: keyof typeof descriptions, lang: Language) =>
+	descriptions[page]?.[lang] ?? descriptions[page]?.en ?? siteConfig.site.description;
 
 export default siteConfig;

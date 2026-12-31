@@ -2,7 +2,7 @@
 import WritingListLink from '../../../components/WritingListLink.astro';
 import WritingList from '../../../components/WritingList.astro';
 import EditorialPage from '../../../layouts/EditorialPage.astro';
-import { sectionDescription } from '../../../lib/site-config';
+import { pageDescription } from '../../../lib/site-config';
 import { listedWriting, writingIndexHref } from '../../../lib/writing';
 import { textsFor } from '../../../lib/locale.mjs';
 import { tagIndexHref } from '../../../lib/tags';
@@ -17,7 +17,7 @@ const t = textsFor(lang);
 
 <EditorialPage
 	title={t('section.writings')}
-	description={sectionDescription('writing', lang)}
+	description={pageDescription('writing', lang)}
 	current="writing"
 	lang={lang}
 	navigation={tag ? { label: t('nav.tags'), links: [{ href: writingIndexHref(lang), label: t('back.allWritings') }, { href: tagIndexHref('writing', lang), label: t('tags.allLink') }] } : undefined}

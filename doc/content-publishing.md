@@ -157,8 +157,8 @@ Collections are organised by theme and have no year field. The Featured Collecti
 is named by bundle slug in the site-wide configuration, `content/site.config.jsonc`:
 
 ```json
-"homepage": {
-  "featuredCollection": "ordinary-light"
+"sections": {
+  "collection": { "featured": "ordinary-light" }
 }
 ```
 
@@ -609,7 +609,7 @@ Tags in Journal and `project.jsonc` are written in this repository rather than i
 carry no prefix and are not filtered.
 
 A project entrance reads `writing.tags` and `journal.tags` from its own `project.jsonc` and selects
-the related Writing and Journal, with `journal.recentEntries` deciding how many. Writing is on the
+the related Writing and Journal, with `journal.recentEntries` in `project.jsonc` deciding how many. Writing is on the
 left; the project's random cover and Journal are on the right. The separate Gallery page offers two
 views, Gallery and Index. They are separate routes that follow the same rules as Collection: the
 index page loads only thumbnails, `/projects/<project>/gallery/<photo>/` loads the full size, and

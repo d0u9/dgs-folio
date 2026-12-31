@@ -5,7 +5,7 @@ import EditorialPage from '../layouts/EditorialPage.astro';
 import SectionHeading from './SectionHeading.astro';
 import WritingList from './WritingList.astro';
 import WritingListLink from './WritingListLink.astro';
-import siteConfig, { navigation, recentWriting, sectionDescription } from '../lib/site-config';
+import siteConfig, { homeLimit, navigation, pageDescription } from '../lib/site-config';
 import { homeFeatures } from '../lib/home';
 import { type Language, textsFor } from '../lib/locale.mjs';
 import { listedWriting } from '../lib/writing';
@@ -16,9 +16,9 @@ interface Props {
 const { lang } = Astro.props;
 const t = textsFor(lang);
 const hasListing = navigation.includes('writing');
-const writing = (await listedWriting()).slice(0, hasListing ? recentWriting : undefined);
+const writing = (await listedWriting()).slice(0, hasListing ? homeLimit : undefined);
 const others = await homeFeatures(lang, { only: navigation.sections.filter((section) => section !== 'writing') });
-const description = sectionDescription('home', lang);
+const description = pageDescription('home', lang);
 ---
 
 <EditorialPage title={siteConfig.site.name} description={description} lang={lang} schema={{ type: 'website' }} heading={{ title: siteConfig.site.name, description, variant: 'stack' }}>

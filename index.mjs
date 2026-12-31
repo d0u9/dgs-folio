@@ -36,14 +36,14 @@ const pagesOfTheFramework = (navigation) => ({
 });
 
 /** The Astro configuration of the site in the current directory. */
-const framework = ({ site, navigation }) => ({
+const framework = ({ site, navigation, source }) => ({
 	site,
 	// Vite expands eager globs even when a caller never queries a disabled collection.
 	// Select the input module before Vite builds its dependency graph.
 	vite: {
 		plugins: [demosOnDevelopmentServer()],
 		// The routes and inputs above stay as they are until a restart; see src/lib/site-config.ts.
-		define: { __RUNNING_NAVIGATION__: JSON.stringify({ navigation: navigation.sections, homepage: { layout: navigation.layout } }) },
+		define: { __RUNNING_NAVIGATION__: JSON.stringify(source) },
 		resolve: {
 			alias: navigation.inactiveInputs().map((find) => ({
 				find, replacement: fileURLToPath(new URL('./src/lib/unpublished-files.ts', import.meta.url)),

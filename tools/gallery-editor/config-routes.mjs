@@ -4,7 +4,7 @@ import path from 'node:path';
 import { applyEdits, modify } from 'jsonc-parser';
 import { unlessMissing, versionOf } from '../../src/lib/file-store.mjs';
 import { findConfigFiles } from './editable-files.mjs';
-import { resolveNavigation, validNavigation } from '../../src/lib/navigation.mjs';
+import { resolveNavigation, validPublish } from '../../src/lib/navigation.mjs';
 import { siteProblems } from '../../src/lib/site-schema.mjs';
 import { EditorError } from './errors.mjs';
 import { readBody, sendJson } from './http.mjs';
@@ -92,7 +92,7 @@ export class ConfigRoutes {
 		// An empty path asks only for a reading of the text, which is how the form catches up
 		// after the file has been edited by hand.
 		if (payload.path.length === 0) return sendJson(response, 200, { source: payload.source, value: parseTyped(payload.source) ?? null });
-		const list = payload.path.length === 1 && payload.path[0] === 'navigation' && validNavigation(payload.value) && Array.isArray(payload.value);
+		const list = payload.path.length === 1 && payload.path[0] === 'publish' && validPublish(payload.value) && Array.isArray(payload.value);
 		const preserved = list ? editSectionList(payload.source, payload.path, payload.value) : undefined;
 		const source = preserved ?? applyEdits(payload.source, modify(payload.source, payload.path, payload.value === undefined ? undefined : payload.value, {
 			formattingOptions: indentationOf(payload.source),

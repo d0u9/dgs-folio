@@ -35,7 +35,9 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | link to the list of articles | `src/lib/writing.ts` `writingIndexHref` | `/writing/`, which a site with the blog home page can lack |
 | choose the home page of a site | `src/components/home-layouts.ts` `HomePage` | a test of `homepage.layout` in a page |
 | tell which kinds of text can carry a note on their origin | `src/lib/provenance.mjs` `notedProvenances` | a test for `original` |
+| list the home pages a site can choose, with the settings of each and the section it needs | `src/lib/homepage.mjs` `homeLayouts` `homeLayoutNames` | the name of a home page in shared code |
 | fill in the home page settings a site leaves out | `src/lib/homepage.mjs` `resolveHomepage` | a default at the caller |
+| describe a landing page for search results | `src/lib/site-config.ts` `pageDescription` | reading a `description` in a page |
 | list the links in the main menu | `src/lib/navigation-links.ts` `navigationLinks` | a separate menu on a page |
 | build the address of a page | `src/lib/page-address.mjs` | a path joined in a page or in the Editor |
 | find the public name of an essay | `src/lib/writing-slug.mjs` `writingSlug` | the directory name |

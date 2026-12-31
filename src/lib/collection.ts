@@ -13,7 +13,7 @@ export const getCollectionSlug = (entry: CollectionEntry<'collection'>) =>
 export function getFeaturedCollection(entries: CollectionEntry<'collection'>[], slug?: string) {
 	if (slug === undefined) return entries.toSorted(compareCollections)[0];
 	const entry = entries.find((item) => getCollectionSlug(item) === slug);
-	if (!entry) throw new Error(`Featured Collection not found: ${slug}. Check homepage.featuredCollection in content/site.config.jsonc.`);
+	if (!entry) throw new Error(`Featured Collection not found: ${slug}. Check sections.collection.featured in content/site.config.jsonc.`);
 	return entry;
 }
 

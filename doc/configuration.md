@@ -12,6 +12,28 @@ development server does not start for that reason, `mise run content:edit` still
 
 File: `content/site.config.jsonc`
 
+Each setting stands with what it belongs to:
+
+```jsonc
+{
+  "schemaVersion": 2,
+  "site": {},                  // name, address, time zone
+  "analytics": {},             // visitor statistics
+  "contact": {},               // contact details
+  "publish": ["writing"],      // which sections have pages, in menu order
+  "homepage": {
+    "layout": "blog",          // which home page
+    "blog": {}                 // the settings of that home page only
+  },
+  "sections": {
+    "writing": {}              // the settings of one section, whichever home page there is
+  }
+}
+```
+
+`schemaVersion` says which structure the file has. A file of version 1 is refused and left as it is; the
+[changelog](../CHANGELOG.md) lists where each setting moved.
+
 - `site.url`: the site's canonical origin, without a trailing slash. Canonical links, hreflang, Open
   Graph addresses and the sitemap are all generated from it, so a domain change is made only here.
 - `site.name`: the full site name, used in page titles and for SEO.
@@ -19,17 +41,22 @@ File: `content/site.config.jsonc`
   own. Leave a single element to show only one part. When omitted, the navigation shows `site.name`.
 - `site.description`: the default SEO description.
 - `site.timezone`: the time zone of content dates.
-- `navigation`: the sections to publish, in menu order. See [Choosing sections](#choosing-sections).
-- `journal.recentEntries`: how many entries the Journal front page shows. Without it the page shows them all.
-- `homepage.layout`: `photography` or `blog`. See [Choosing a home page](#choosing-a-home-page).
-- `homepage.recentWriting`: how many articles the blog home page lists while `writing` is in
-  `navigation`, 10 when omitted.
-- `homepage.featuredCollection`: the public slug of the Collection shown on the home page. By
-  default that is the bundle's directory name; if the Collection sets `urlSlug`, use the `urlSlug`.
+- `publish`: the sections to publish, in menu order. See [Choosing sections](#choosing-sections).
+- `homepage`: what the home page looks like. See [Choosing a home page](#choosing-a-home-page).
+  - `layout`: `photography` or `blog`.
+  - `description`: the bilingual meta description of the home page.
+  - `blog.recentWriting`: how many articles the blog home page lists. Without it the page lists them all.
+- `sections`: what belongs to one section, whichever home page the site has. Its settings are ignored while
+  the section is not published.
+  - `collection.featured`: the public slug of the Collection that stands for the section on the home page. By
+    default that is the bundle's directory name; if the Collection sets `urlSlug`, use the `urlSlug`.
+  - `journal.recentEntries`: how many entries the Journal front page shows. Without it the page shows them all.
+  - `writing.showProvenance`: a switch each for `ai-translated`, `self-translated`, `reposted` and `adapted`. An
+    article of a kind that is on carries a short note on its origin. Without the block every kind does.
+  - `collection.description`, `writing.description`, `writing.archiveDescription` and `journal.description`: the
+    bilingual meta description of a landing page. Every description falls back to `site.description`.
 - `analytics`: visitor statistics. Every supported service is listed and off by default; this
   decides which are enabled. See [Site analytics](#site-analytics) below.
-- `sections`: the bilingual meta description of each section's landing page (`journal`,
-  `collection`, `writing`, `writingArchive`). Falls back to `site.description` when missing.
 - `contact`: the contact details in the Contact area of the About page. Empty strings are not shown, and the
   whole block can be left out.
 
@@ -55,31 +82,31 @@ pieces and no `mailto:` is generated, which only lowers the chance of simple cra
 
 ## Choosing sections
 
-In the Editor, open Settings, select the site configuration, and open the navigation group.
+In the Editor, open Settings, select the site configuration, and open the group of published sections.
 Use the switches to publish sections and the arrows to move them. Enabling a section again
 puts it last. Save writes the list to the configuration file. Closing a section leaves the original
 content editable. After changing which sections have routes, restart the development server and
 return to the Editor. Until then a section just enabled stays out of the menu and the home page. Reordering alone keeps the same routes. The Editor rechecks its public
 links when the tab regains focus.
 
-To make the same change by hand, set `navigation` in `content/site.config.jsonc`. For a site that leads with writing, followed by
+To make the same change by hand, set `publish` in `content/site.config.jsonc`. For a site that leads with writing, followed by
 projects and an About page, use this top-level field:
 
 ```json
-"navigation": ["writing", "projects", "about"]
+"publish": ["writing", "projects", "about"]
 ```
 
 Omitting the field publishes all five sections in this order: `projects`, `collection`, `writing`,
 `journal`, `about`. Use each name at most once. The projects share one position in the menu and
 keep their own order within it. An empty array leaves the home page with the
-site name and description, and the articles when it is the [blog home page](#choosing-a-home-page).
+site name and description.
 
 The order does not change the [photography home page](#choosing-a-home-page), which leaves out a section
 that is closed. An explicitly named gallery must exist when Collection is on. Without a slug, the first gallery
 in the Collection index is used. When Collection is off, the setting is ignored.
 
 Restart the development server after editing the list. Rebuild and publish the new output to apply
-it in both languages. Omitted sections have no generated pages (except the articles of a [blog home page](#choosing-a-home-page)), sitemap entries or related entries
+it in both languages. Omitted sections have no generated pages, sitemap entries or related entries
 on project pages. Shared tags draw only from enabled sections and disappear when both Writing and
 Journal are off. Source files stay in the site's content directory. Check links you wrote by hand
 in the remaining pages before publishing.
@@ -91,29 +118,29 @@ in the remaining pages before publishing.
 - `photography`, the default, leads with the featured Collection as one large photograph, and has the
   first visible project and the latest Journal entry beside it. When a section is closed or empty, the next of the
   three takes its place. A site with none of them shows the sections it has.
-- `blog` opens with the site's name and the description in `sections.home`, then lists the
-  articles with their summary, tags and date. Below them stands one line for each other section, in
-  the order of `navigation`. It shows no photographs.
+- `blog` opens with the site's name and `homepage.description`, then lists the articles with their summary, tags
+  and date. Below them stands one line for each other section, in the order of `publish`. It shows no
+  photographs. It needs `writing` in `publish`; without it the configuration is refused.
 
 ```json
 "homepage": {
   "layout": "blog",
-  "recentWriting": 10
+  "blog": { "recentWriting": 10 }
 }
 ```
 
-The blog home page is the list of articles, so most sites that use it leave `writing` out of
-`navigation`. The articles are published either way, at the same addresses:
+The settings of one home page stand below its name, so they stay in the file while another is chosen. Changing
+`layout` never changes which articles are published. `recentWriting` decides whether the articles have a second
+list:
 
-| | Without `writing` | With `writing` |
+| | Without `recentWriting` | With `recentWriting` |
 | --- | --- | --- |
 | Articles, their tags and the archive | published | published |
 | Entry in the menu, and `/writing/` | none | yes |
 | The home page lists | every article, and links to the archive | the latest `recentWriting`, and links to `/writing/` |
 | The way back from an article | the home page | `/writing/` |
 
-Drafts and archived articles are not listed. With the photography home page, leaving out `writing`
-closes the section and its articles.
+Drafts and archived articles are not listed.
 
 ## Share previews and indexing
 
