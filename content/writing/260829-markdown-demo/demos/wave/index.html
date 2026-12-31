@@ -9,13 +9,13 @@
 <script type="module" src="./script.js"></script>
 </head>
 <body>
-<svg viewBox="0 0 600 200" role="img" aria-label="The wave"><path id="wave"></path></svg>
-<label>Height <input id="amplitude" type="range" min="5" max="90" value="50"></label>
-<label>Frequency <input id="frequency" type="range" min="1" max="12" value="3"></label>
+<svg viewBox="0 0 600 200" role="img" id="picture" aria-label="The wave"><path id="wave"></path></svg>
+<label><span data-text="height">Height</span> <input id="amplitude" type="range" min="5" max="90" value="50"></label>
+<label><span data-text="frequency">Frequency</span> <input id="frequency" type="range" min="1" max="12" value="3"></label>
 <button id="toggle" type="button" aria-expanded="false" aria-controls="formula">Show the formula</button>
 <div id="formula" hidden>
 <p><img src="./assets/dot.svg" alt="" width="12" height="12"> <code id="equation"></code></p>
-<p>A is the height and f is the number of waves across the picture. Both follow the sliders.</p>
+<p data-text="explanation">A is the height and f is the number of waves across the picture. Both follow the sliders.</p>
 </div>
 </body>
 </html>

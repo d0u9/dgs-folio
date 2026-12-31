@@ -11,6 +11,12 @@
     // The photographer's own name, used as the author in structured data. Without it the
     // wordmark's first half stands in.
     "author": "Mock Photographer",
+    // What the author does, told to search engines only: a photographer, a scientist, an engineer. A
+    // language left out says nothing, and without the setting neither does.
+    "jobTitle": { "en": "Photographer", "zh": "摄影师" },
+    // The picture in the header, a file in public/. `position` is "before" or "after" the name, and
+    // `showName: false` leaves the picture alone. Without the setting the header shows only the name.
+    "logo": { "src": "/logo.svg", "position": "before", "showName": true },
     // Canonical origin, used for canonical links, hreflang, Open Graph URLs, and the sitemap.
     // No trailing slash. Change this when the site moves to its own domain.
     "url": "https://example.com",
