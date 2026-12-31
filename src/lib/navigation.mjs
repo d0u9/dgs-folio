@@ -1,4 +1,4 @@
-import { resolveHomepage } from './homepage.mjs';
+import { homeLayoutNames, resolveHomepage } from './homepage.mjs';
 
 // Registration order is the default publication order when the author omits `publish`.
 const registry = /** @type {const} */ ({
@@ -59,7 +59,7 @@ function describeMenu({ sections, published, layout }) {
 	return { sections, published, layout, inactiveInputs, ordered, choices, includes, publishes, tagged, toggle, preview };
 }
 
-/** What the site publishes and what its menu shows. The configuration has passed src/lib/site-schema.mjs.
+/** What the site publishes and what its menu shows. `needed` is the section the home page lists. The configuration has passed src/lib/site-schema.mjs.
  * @param {NavigationConfig} config */
 export function resolveNavigation({ publish = sectionNames, homepage }) {
 	const { layout, index, complete } = resolveHomepage(homepage);
@@ -71,5 +71,12 @@ export function resolveNavigation({ publish = sectionNames, homepage }) {
 		sections: sections.filter((id) => running.sections.includes(id)),
 		layout: !index || running.published.includes(index) ? layout : running.layout,
 	});
-	return { ...describeMenu({ sections, published, layout }), during };
+	const menu = describeMenu({ sections, published, layout });
+	/** Whether the setting at this path has an effect: another home page and a closed section wait unused.
+	 * @param {readonly (string | number)[]} path */
+	const uses = ([group, name]) => {
+		if (group === 'homepage') return name === layout || !homeLayoutNames.some((other) => other === name);
+		return group !== 'sections' || !sectionNames.some((key) => key === name) || menu.publishes(/** @type {Section} */ (name));
+	};
+	return { ...menu, during, uses, needed: index };
 }

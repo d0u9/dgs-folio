@@ -668,6 +668,16 @@ changes, switching the template or workspace first asks whether to discard them.
 
 ## Settings
 
+### Home page
+
+The site configuration opens with the home page: choose photography or blog. The form then shows the settings of
+that home page and of the published sections. Those of another home page or of a closed section are put away, with
+a line that names them. They stay in the file, a search finds them, and one with a mistake is always shown.
+
+The blog lists the articles. While it is chosen, the switch of Writing is locked. When Writing is off, the button
+below the blog publishes it and changes the home page in one step. Nothing else changes a switch, and nothing is
+written before Save. What is wrong with a setting is shown beside it.
+
 ### Published sections
 
 Open the site configuration and expand Sections and order. A switch controls whether
@@ -680,8 +690,8 @@ The source shows the ordered `publish` array. Without the field, every section i
 the default order. An empty list closes every section. The editor checks the whole site configuration
 before saving, by the rules of the build, and names the first setting that is wrong. The Editor checks the saved configuration and the current server when
 you enter a workspace or refocus the tab. A disabled workspace keeps its files but loses the
-link to the public page. The blog home page lists the articles, so the Editor
-refuses to save it while Writing is off. A section published since the server
+link to the public page. The Editor refuses to save the blog home page
+while Writing is off, also when the source was edited by hand. A section published since the server
 started says that it waits for a restart. When the editor asks for a restart, restart the development server.
 Returning to the open tab refreshes its links without discarding edits. Rebuild to update the public
 output.

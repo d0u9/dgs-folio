@@ -12,21 +12,21 @@ const message = (key, values = {}) => Object.entries(values).reduce((text, [name
 const file = 'content/site.config.jsonc';
 const source = `{
   // Kept.
-  "site": { "name": "Example", "timezone": "Asia/Tokyo" },
+  "schemaVersion": 2,
+  "site": { "name": "Example", "url": "https://example.com", "description": "Invented.", "timezone": "Asia/Tokyo" },
   "contact": {
     "contacts": [
-      { "label": "One", "hidden": false },
-      { "label": "Two", "hidden": true }
+      { "label": "One", "text": "a", "hidden": false },
+      { "label": "Two", "text": "b", "hidden": true }
     ]
   },
-  "journal": { "recentEntries": 3 },
-  "empty": {},
-  "note": null
+  "sections": { "journal": { "recentEntries": 3 } },
+  "analytics": {}
 }
 `;
 const extra = {
 	[file]: source,
-	'content/projects/road/project.jsonc': '{ "title": "Road", "volumes": [{ "slug": "i", "label": "I" }] }\n',
+	'content/projects/road/project.jsonc': '{ "title": "Road", "note": null, "volumes": [{ "slug": "i", "label": "I" }] }\n',
 	'content/projects/road/volumes/i/book.zh.json': '[1, 2]\n',
 };
 
@@ -91,9 +91,9 @@ test('builds the form from the value, opens the first section and searches it', 
 	const page = await evaluate(async () => {
 		const search = (value) => { find('search').value = value; find('search').dispatchEvent(new Event('input')); return { names: names(), status: find('search-status').textContent, clear: !find('search-clear').hidden, adds: document.querySelectorAll('.config-add').length }; };
 		const open = () => [...document.querySelectorAll('.config-root > .config-group')].map((group) => group.open);
-		const result = { names: names(), open: open(), state: groupAt('contact', 'contacts', 'Two').querySelector('.config-toggle-state').textContent, empty: groupAt('empty').querySelector('.config-empty').textContent, nothing: groupAt('note').querySelector('input').placeholder, kinds: groupAt('contact', 'contacts').querySelector('.config-kind').textContent };
-		groupAt('journal').open = true;
-		await until(() => groupAt('journal').open);
+		const result = { names: names(), open: open(), state: groupAt('contact', 'contacts', 'Two').querySelector('.config-toggle-state').textContent, empty: groupAt('analytics').querySelector('.config-empty').textContent, kinds: groupAt('contact', 'contacts').querySelector('.config-kind').textContent };
+		groupAt('contact').open = true;
+		await until(() => groupAt('contact').open);
 		await new Promise((resolve) => { setTimeout(resolve, 50); });
 		result.match = search('  TWO ');
 		result.section = search('timezone');
@@ -107,12 +107,12 @@ test('builds the form from the value, opens the first section and searches it', 
 		return result;
 	});
 	assert.deepEqual(page, {
-		names: ['publish', 'projects', 'collection', 'writing', 'journal', 'about', 'site', 'name', 'timezone', 'contact', 'contacts', 'One', 'label', 'hidden', 'Two', 'label', 'hidden', 'journal', 'recentEntries', 'empty', 'note'],
-		open: [true, true, false, false, false], state: messages['state.hidden'], empty: messages['config.emptyValue'], nothing: 'null', kinds: message('config.items', { count: 2 }),
-		match: { names: ['contact', 'contacts', 'Two', 'label', 'hidden'], status: message('config.found', { count: 2 }), clear: true, adds: 0 },
+		names: ['homepage', 'publish', 'projects', 'collection', 'writing', 'journal', 'about', 'schemaVersion', 'site', 'name', 'url', 'description', 'timezone', 'contact', 'contacts', 'One', 'label', 'text', 'hidden', 'Two', 'label', 'text', 'hidden', 'sections', 'journal', 'recentEntries', 'analytics'],
+		open: [true, true, true, false, false, false], state: messages['state.hidden'], empty: messages['config.emptyValue'], kinds: message('config.items', { count: 2 }),
+		match: { names: ['contact', 'contacts', 'Two', 'label', 'text', 'hidden'], status: message('config.found', { count: 3 }), clear: true, adds: 0 },
 		section: { names: ['site', 'timezone'], status: message('config.found', { count: 1 }), clear: true, adds: 0 },
 		none: { names: [], status: message('config.found', { count: 0 }), clear: true, adds: 0, text: messages['config.noResults'] },
-		after: { value: '', open: [true, true, false, true, false], focus: 'config-search' }, expanded: [true, true, true, true, true], collapsed: [false, false, false, false, false],
+		after: { value: '', open: [true, true, true, true, false, false], focus: 'config-search' }, expanded: Array(6).fill(true), collapsed: Array(6).fill(false),
 	});
 });
 
@@ -127,9 +127,9 @@ test('writes a changed setting into the text and leaves the rest of it alone', n
 		result.dirty = leaving();
 		result.toggle = await edited(() => change(input('contact', 'contacts', 'One', 'hidden'), true));
 		result.state = groupAt('contact', 'contacts', 'One', 'hidden').querySelector('.config-toggle-state').textContent;
-		result.number = await edited(() => change(input('journal', 'recentEntries'), '12'));
-		change(input('journal', 'recentEntries'), '');
-		result.refusedNumber = input('journal', 'recentEntries').value;
+		result.number = await edited(() => change(input('sections', 'journal', 'recentEntries'), '12'));
+		change(input('sections', 'journal', 'recentEntries'), '');
+		result.refusedNumber = input('sections', 'journal', 'recentEntries').value;
 		return result;
 	});
 	const first = source.replace('Example', 'Changed');
@@ -150,9 +150,9 @@ test('adds, moves and removes items and settings', needsChrome, async (t) => {
 		const contacts = ({ contact }) => contact.contacts;
 		const result = {};
 		result.moved = contacts(await value(() => button('↓', 'contact', 'contacts', 'One').click()));
-		await until(() => names('.config-group')[4] === 'Two');
+		await until(() => names('.config-group')[5] === 'Two');
 		result.added = contacts(await value(() => add('contact', 'contacts').click()));
-		await until(() => names('.config-group').length === 9);
+		await until(() => names('.config-group').length === 11);
 		answers.push(false, true);
 		const remove = document.querySelectorAll('.config-remove');
 		button(remove[0].textContent, 'contact', 'contacts', 'Two').click();
@@ -165,11 +165,11 @@ test('adds, moves and removes items and settings', needsChrome, async (t) => {
 		result.asked = asked;
 		return result;
 	});
-	const [one, two] = [{ label: 'One', hidden: false }, { label: 'Two', hidden: true }];
+	const [one, two] = [{ label: 'One', text: 'a', hidden: false }, { label: 'Two', text: 'b', hidden: true }];
 	const question = `${message('config.deleteItem', { number: 1 })}？`;
 	assert.deepEqual(page, {
-		moved: [two, one], added: [two, one, { label: '', hidden: false }], removed: [one, { label: '', hidden: false }],
-		exists: message('config.fieldExists', { name: 'name' }), site: { name: 'Example', timezone: 'Asia/Tokyo', extra: '' }, asked: [question, question],
+		moved: [two, one], added: [two, one, { label: '', text: '', hidden: false }], removed: [one, { label: '', text: '', hidden: false }],
+		exists: message('config.fieldExists', { name: 'name' }), site: { name: 'Example', url: 'https://example.com', description: 'Invented.', timezone: 'Asia/Tokyo', extra: '' }, asked: [question, question],
 	});
 });
 
@@ -191,7 +191,7 @@ test('reads the text again after it was edited by hand, and says when it is brok
 		result.scalar = find('fields').textContent;
 		return result;
 	});
-	assert.deepEqual(page, { typed: [messages.unsaved, messages.unsaved], broken: messages['config-not-json'], kept: ['publish', 'projects', 'collection', 'writing', 'journal', 'about', 'alone'], list: message('config.items', { count: 1 }), scalar: messages['config.notObject'] });
+	assert.deepEqual(page, { typed: [messages.unsaved, messages.unsaved], broken: messages['config-not-json'], kept: ['homepage', 'publish', 'projects', 'collection', 'writing', 'journal', 'about', 'alone'], list: message('config.items', { count: 1 }), scalar: messages['config.notObject'] });
 });
 
 test('saves with the button and the keyboard, and refuses what is broken or changed elsewhere', needsChrome, async (t) => {
@@ -344,6 +344,104 @@ test('the site form orders sections, closes all and restores one without changin
 	const saved = await editor.read(file);
 	assert.ok(saved.includes('// Kept.'));
 	assert.deepEqual(JSON.parse(saved.replace('// Kept.', '')).publish, ['writing']);
+});
+
+/** Reads the home page panel, for `evaluate`. */
+const readHome = () => {
+	const panel = document.querySelector('.config-homepage');
+	const radios = [...panel.querySelectorAll('input[type="radio"]')];
+	window.home = {
+		radio: (name) => document.querySelector(`.config-home-choices input[value="${name}"]`),
+		limit: () => document.querySelector('[data-path="homepage.blog.recentWriting"] input'),
+		shown: (path) => Boolean(document.querySelector(`#config-fields [data-path="${path}"]`)),
+	};
+	return { chosen: radios.find((radio) => radio.checked)?.value, disabled: radios.filter((radio) => radio.disabled).map((radio) => radio.value), notes: [...document.querySelectorAll('.config-note')].map((note) => note.textContent) };
+};
+
+test('switches the home page, and shows the settings that belong to it', needsChrome, async (t) => {
+	const start = siteConfigText({
+		publish: ['about'], homepage: { layout: 'photography', blog: { recentWriting: 3 } }, sections: { writing: { showProvenance: { reposted: true } } },
+	}).replace('"blog":', '// Kept.\n    "blog":');
+	const { editor, evaluate } = await openConfig(t, { source: start });
+	const before = await evaluate(readHome);
+	const putAway = (path) => message('config.putAway', { names: messages[path] });
+	assert.deepEqual(before, { chosen: 'photography', disabled: ['blog'], notes: [putAway('setting.homepage.blog'), putAway('setting.sections.writing')] });
+	const page = await evaluate(async () => {
+		const parsed = () => JSON.parse(find('editor').value.replace('// Kept.', ''));
+		const result = { hidden: [home.shown('homepage.blog.recentWriting'), home.shown('sections.writing')] };
+		const button = document.querySelector('.config-home-lacking button');
+		result.button = button.textContent;
+		button.focus();
+		button.click();
+		await until(() => home.radio('blog').checked && home.limit());
+		result.blog = [parsed().publish, parsed().homepage, home.limit().value, home.shown('sections.writing'), document.activeElement.value];
+		const writing = document.querySelector('.config-navigation input[value="writing"]');
+		result.locked = [writing.disabled, writing.closest('.config-field').querySelector('.config-note').textContent];
+		await edited(() => change(home.limit(), ''));
+		result.all = parsed().homepage.blog;
+		await edited(() => change(home.limit(), '4'));
+		await edited(() => home.radio('photography').click());
+		await until(() => home.radio('photography').checked && !home.limit());
+		result.back = [parsed().publish, parsed().homepage, document.querySelector('.config-navigation input[value="writing"]').disabled];
+		document.querySelector('#save-config').click();
+		await until(() => find('message').textContent.includes('site.config.jsonc'));
+		return result;
+	});
+	const writing = messages['setting.publish.writing'];
+	assert.deepEqual(page, {
+		hidden: [false, false], button: message('home.publishAndChoose', { section: writing }),
+		blog: [['about', 'writing'], { layout: 'blog', blog: { recentWriting: 3 } }, '3', true, 'blog'],
+		locked: [true, message('home.locked', { home: messages['home.blog'] })], all: {},
+		back: [['about', 'writing'], { layout: 'photography', blog: { recentWriting: 4 } }, false],
+	});
+	assert.ok((await editor.read(file)).includes('// Kept.'));
+});
+
+test('offers the home page to a site that says nothing about it', needsChrome, async (t) => {
+	const { evaluate } = await openConfig(t);
+	assert.deepEqual(await evaluate(readHome), { chosen: 'photography', disabled: [], notes: [] });
+	const page = await evaluate(async () => {
+		await edited(() => home.radio('blog').click());
+		await until(() => home.limit());
+		const placeholder = home.limit().placeholder;
+		await edited(() => change(home.limit(), '5'));
+		return [placeholder, JSON.parse(find('editor').value.replace('// Kept.', '')).homepage];
+	});
+	assert.deepEqual(page, [messages['config.noLimit'], { layout: 'blog', blog: { recentWriting: 5 } }]);
+});
+
+test('shows what is wrong beside its setting, one that is put away included, and lets a search find it', needsChrome, async (t) => {
+	const { evaluate } = await openConfig(t, { source: siteConfigText({ homepage: { blog: { recentWriting: 0 } }, sections: { collection: { featured: 'a' } } }) });
+	const problems = () => [...document.querySelectorAll('.config-problem')].map((node) => [node.closest('[data-path]').dataset.path, node.textContent]);
+	const count = [['homepage.blog.recentWriting', message('setting-not-count', { path: 'homepage.blog.recentWriting' })]];
+	assert.deepEqual(await evaluate(problems), count);
+	const type = (value) => evaluate(async (source, notice) => {
+		find('editor').value = source;
+		find('editor').dispatchEvent(new Event('input'));
+		find('editor').dispatchEvent(new Event('change'));
+		await until(() => (document.querySelector('.config-problem')?.textContent ?? '') === notice);
+	}, ...value);
+	const choice = message('setting-choice', { path: 'homepage.layout', choices: 'photography, blog' });
+	await type([siteConfigText({ homepage: { layout: 'magazine' } }), choice]);
+	assert.equal((await evaluate(readHome)).chosen, undefined);
+	await type([siteConfigText({ homepage: 'blog' }), message('setting-not-object', { path: 'homepage' })]);
+	assert.deepEqual(await evaluate(problems), [['homepage', message('setting-not-object', { path: 'homepage' })]]);
+	await type([siteConfigText({ publish: [], homepage: { blog: { recentWriting: 3 } }, sections: { collection: { featured: 'a' } } }), '']);
+	const found = await evaluate(() => ['featured', 'recentWriting'].map((word) => {
+		find('search').value = word;
+		find('search').dispatchEvent(new Event('input'));
+		return [names(), [...document.querySelectorAll('.config-state')].map((state) => state.textContent)];
+	}));
+	assert.deepEqual(found, [[['sections', 'collection', 'featured'], [messages['config.unused']]], [['homepage', 'blog', 'recentWriting'], [messages['config.unused']]]]);
+});
+
+test('a file without a schema shows an empty value as one', needsChrome, async (t) => {
+	const { evaluate } = await openConfig(t);
+	assert.equal(await evaluate(async () => {
+		entries()[3].click();
+		await until(() => find('path').textContent.includes('project.jsonc'));
+		return groupAt('note').querySelector('input').placeholder;
+	}), 'null');
 });
 
 test('an open tab sees the restarted server and the intersection of saved and live routes', needsChrome, async (t) => {

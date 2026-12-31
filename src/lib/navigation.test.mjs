@@ -69,6 +69,14 @@ test('the Editor offers and switches the published sections, those without a pla
 	assert.deepEqual(menu.toggle('about', false), ['writing']);
 });
 
+test('settings of another home page and of a closed section are not in use', () => {
+	const menu = resolveNavigation({ publish: ['writing'], homepage: { layout: 'blog' } });
+	assert.equal(menu.needed, 'writing');
+	for (const path of [['homepage'], ['homepage', 'description'], ['homepage', 'blog', 'recentWriting'], ['sections'], ['sections', 'writing'], ['site', 'name'], ['sections', 'unknown']]) assert.equal(menu.uses(path), true, path.join('.'));
+	for (const path of [['homepage', 'photography'], ['sections', 'journal', 'recentEntries']]) assert.equal(menu.uses(path), false, path.join('.'));
+	assert.equal(resolveNavigation({}).uses(['homepage', 'blog']), false);
+});
+
 test('a home page that needs pages the server lacks waits for a restart', () => {
 	const closed = resolveNavigation({ publish: ['about'] });
 	const open = resolveNavigation({ publish: ['about', 'writing'] });

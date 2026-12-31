@@ -3,6 +3,8 @@ import test from 'node:test';
 import { needsChrome, openPage } from '../../../scripts/test-chrome.mjs';
 import { readSource, repositoryFiles, valueNames } from '../../../scripts/source-rules.mjs';
 import { provenanceValues } from '../../../src/lib/provenance.mjs';
+import { homeLayoutNames } from '../../../src/lib/homepage.mjs';
+import { resolveNavigation } from '../../../src/lib/navigation.mjs';
 import { siteProblemCodes } from '../../../src/lib/site-schema.mjs';
 import { startEditor } from './harness.mjs';
 
@@ -16,7 +18,13 @@ const store = readSource('src/lib/file-store.mjs');
 const placeholdersOf = (key) => [...messages[key].matchAll(/\{(\w+)\}/g)].map(([, name]) => name);
 
 // The keys the page puts together, by the way it writes them.
+const sections = resolveNavigation({}).published;
 const composed = {
+	'`home.${layout}`': homeLayoutNames.map((layout) => `home.${layout}`),
+	'`home.${layout}.help`': homeLayoutNames.map((layout) => `home.${layout}.help`),
+	'`home.${name}.help`': homeLayoutNames.map((layout) => `home.${layout}.help`),
+	'`home.${menu.layout}.${section}`': homeLayoutNames.flatMap((layout) => sections.map((section) => `home.${layout}.${section}`)),
+	'`setting.publish.${section}`': sections.map((section) => `setting.publish.${section}`),
 	'`date.${key}`': ['year', 'month', 'day', 'hour', 'minute', 'second', 'offset'].map((part) => `date.${part}`),
 	'`provenance.${value}`': provenanceValues.map((value) => `provenance.${value}`),
 	'`setting.${name}`': Object.keys(messages).filter((key) => /^setting\.(?!.*\.help$)/.test(key)),

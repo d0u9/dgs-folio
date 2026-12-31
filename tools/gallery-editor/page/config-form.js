@@ -1,12 +1,16 @@
 // The form of a configuration file. A file is arbitrary JSON with comments, so the form is built from
 // the value rather than from a schema: objects and arrays become groups, everything else becomes one
 // control. A change is handed to `edit`; the form itself writes nothing.
+import { homeLayoutNames, homeLayouts } from '../lib/homepage.mjs';
 import { resolveNavigation, validPublish } from '../lib/navigation.mjs';
 import { countOf, describe, rawNameOf, searchTextOf, stateOf, treeMatches } from './config-names.js';
+import { hasProblem, showProblems } from './config-problems.js';
 import { el } from './elements.js';
+import { homepageChoice, homeTitle } from './homepage-choice.js';
 import { text } from './server.js';
 
 const isContainer = (value) => Boolean(value) && typeof value === 'object';
+const isGroup = (value) => isContainer(value) && !Array.isArray(value);
 const entriesOf = (value) => (Array.isArray(value) ? value.map((item, index) => [index, item]) : Object.entries(value));
 
 // An emptied copy of a sibling, so adding to a list of contacts gives a contact rather than a
@@ -36,6 +40,9 @@ export class ConfigForm {
 	#edit;
 	#refuse;
 	#query = '';
+	#problems = [];
+	// What the site makes of its settings. Other files have none.
+	#menu;
 	#opened = new Set();
 	#closed = new Set();
 
@@ -46,16 +53,30 @@ export class ConfigForm {
 		this.#refuse = refuse;
 	}
 
-	/** Shows `value`, or only what `query` finds in it. Returns how many settings are shown. */
-	render(value, query, kind) {
+	/** Shows `value`, or only what `query` finds in it, and the `problems` it has. Returns how many settings are shown. */
+	render(value, query, kind, problems) {
 		this.#query = query;
+		this.#problems = problems;
+		this.#menu = kind === 'site' && isGroup(value) ? resolveNavigation({
+			publish: validPublish(value.publish) ? value.publish : undefined,
+			homepage: isGroup(value.homepage) ? value.homepage : undefined,
+		}) : undefined;
 		const focused = document.activeElement?.closest('.config-navigation .config-field');
 		const section = focused?.querySelector('input')?.value;
+		const choosing = document.activeElement?.closest('.config-home-choices');
 		const scroll = this.#container.scrollTop;
 		this.#container.replaceChildren(this.#formFor(value, kind));
 		if (section) this.#container.querySelector(`.config-navigation input[value="${section}"]`)?.focus({ preventScroll: true });
+		if (choosing) this.#container.querySelector('.config-home-choices input:checked')?.focus({ preventScroll: true });
+		this.showProblems(problems);
 		this.#container.scrollTop = scroll;
 		return this.#container.querySelectorAll('.config-field').length;
+	}
+
+	/** Marks the settings that are wrong, without building the form again. */
+	showProblems(problems) {
+		this.#problems = problems;
+		showProblems(this.#container, problems);
 	}
 
 	/** Forgets which groups were opened and closed, for another file. */
@@ -70,18 +91,20 @@ export class ConfigForm {
 
 	#formFor(value, kind) {
 		if (Array.isArray(value)) return this.#group([], value);
-		if (isContainer(value)) return this.#root(value, kind);
+		if (isContainer(value)) return this.#root(value);
 		// An old editor process still serving the previous build answers without a parsed value, and
 		// that reads nothing like a malformed file -- so the two are reported apart.
 		return el('p', { className: 'config-empty', textContent: value === undefined ? text('config.oldServer') : text('config.notObject') });
 	}
 
-	#root(value, kind) {
+	#root(value) {
 		const root = el('div', { className: 'config-root' });
-		const site = kind === 'site';
-		if (site) this.#navigation(root, value);
+		if (this.#menu) {
+			this.#homepage(root, value);
+			this.#navigation(root, value);
+		}
 		for (const [name, item] of Object.entries(value)) {
-			if (site && name === 'publish') continue;
+			if (this.#menu && (name === 'publish' || (name === 'homepage' && isGroup(item)))) continue;
 			if (this.#query && !treeMatches([name], item, this.#query)) continue;
 			root.append(this.#withActions(this.#node([name], item), [], value, name));
 		}
@@ -97,19 +120,21 @@ export class ConfigForm {
 			root.append(el('p', { className: 'config-empty', textContent: text('invalid-publish') }));
 			return;
 		}
-		// Only the menu is edited here, so a layout still being typed does not matter.
-		const menu = resolveNavigation({ publish: value.publish });
+		const menu = this.#menu;
 		const choices = menu.choices();
 		const terms = [meta.title, meta.raw, ...choices.map(({ section, enabled }) => searchTextOf([...path, section], enabled))];
 		if (this.#query && !terms.join(' ').toLocaleLowerCase().includes(this.#query)) return;
 		const body = el('div', { className: 'config-group-body' });
 		for (const [index, { section, enabled }] of choices.entries()) {
 			const field = describe([...path, section], enabled);
+			if (enabled && homeLayoutNames.includes(menu.layout)) field.description += text(`home.${menu.layout}.${section}`);
 			const update = (on) => this.#changeMenu(menu.toggle(section, on));
 			const [, input, toggle] = this.#toggle(path, enabled, update);
 			input.setAttribute('aria-label', field.title);
 			input.value = section;
 			input.defaultChecked = enabled;
+			const locked = enabled && section === menu.needed;
+			input.disabled = locked;
 			const actions = el('div', { className: 'config-row-actions' });
 			if (enabled) {
 				const [up, down] = this.#moveButtons(path, menu.published, index, (next) => this.#changeMenu(next));
@@ -119,24 +144,86 @@ export class ConfigForm {
 			}
 			const head = fieldHead(field);
 			head.append(actions);
-			body.append(el('div', { className: 'config-field config-field-boolean' }, head, toggle));
+			body.append(el('div', { className: 'config-field config-field-boolean' }, head, toggle,
+				locked ? el('p', { className: 'config-note', textContent: text('home.locked', { home: homeTitle(menu.layout) }) }) : null));
 		}
 		const group = this.#details(path, menu.published, body);
 		group.classList.add('config-navigation');
 		root.append(group);
 	}
 
-	// Until the new order arrives, each arrow on this form still points to the previous list.
-	async #changeMenu(next) {
-		const panel = this.#container.querySelector('.config-navigation');
+	#changeMenu(next) {
+		return this.#whileBusy('.config-navigation', () => this.#edit(['publish'], next));
+	}
+
+	// Until the answer arrives, the controls of the panel still belong to the previous value.
+	async #whileBusy(selector, change) {
+		const panel = this.#container.querySelector(selector);
 		if (panel.hasAttribute('aria-busy')) return;
 		panel.setAttribute('aria-busy', 'true');
 		try {
-			await this.#edit(['publish'], next);
+			await change();
 		} finally {
 			panel.removeAttribute('aria-busy');
-			if (panel.isConnected) panel.querySelectorAll('input').forEach((input) => { input.checked = input.defaultChecked; });
+			if (panel.isConnected) panel.querySelectorAll('input:is([type="checkbox"], [type="radio"])').forEach((input) => { input.checked = input.defaultChecked; });
 		}
+	}
+
+	/** The home page: the choice of one, its own settings, and what every one of them has. */
+	#homepage(root, value) {
+		const path = ['homepage'];
+		const { homepage = {} } = value;
+		// Shown as any other setting, with what is wrong with it.
+		if (!isGroup(homepage)) return;
+		const { layout } = this.#menu;
+		const choices = homeLayoutNames.map((name) => `${homeTitle(name)} ${text(`home.${name}.help`)}`).join(' ');
+		const whole = !this.#query || `${searchTextOf(path, homepage)} ${searchTextOf([...path, 'layout'], layout)} ${choices}`.toLocaleLowerCase().includes(this.#query);
+		const body = el('div', { className: 'config-group-body' });
+		if (whole) body.append(homepageChoice(this.#menu, (name, section) => this.#chooseHome(name, section)));
+		const own = isGroup(homepage[layout] ?? {}) ? Object.entries(homeLayouts[layout]?.settings ?? {}) : [];
+		for (const [name] of own) {
+			const place = [...path, layout, name];
+			const current = homepage[layout]?.[name];
+			if (whole || treeMatches(place, current, this.#query)) body.append(this.#limit(place, current));
+		}
+		const rest = Object.fromEntries(Object.entries(homepage).filter(([name, item]) => name !== 'layout'
+			&& (name !== layout || !isGroup(item) || Object.keys(item).some((key) => !own.some(([known]) => known === key)))));
+		this.#appendEntries(body, path, rest, whole, homepage);
+		if (!body.childElementCount) return;
+		if (!this.#query) body.append(this.#addButton(path, homepage));
+		const group = this.#details(path, homepage, body);
+		group.classList.add('config-homepage');
+		root.append(group);
+	}
+
+	#chooseHome(layout, section) {
+		return this.#whileBusy('.config-homepage', async () => {
+			if (section) await this.#edit(['publish'], this.#menu.toggle(section, true), { rerender: false });
+			await this.#edit(['homepage', 'layout'], layout);
+		});
+	}
+
+	// A number a home page declares. The file can leave it out, so an empty box takes it out of there.
+	#limit(path, value) {
+		const meta = describe(path, value);
+		const input = el('input', { type: 'number', min: '1', step: '1', value: value ?? '', placeholder: text('config.noLimit'), ariaLabel: meta.title });
+		input.addEventListener('change', () => {
+			// What cannot be read as a number is empty too, and is no wish to remove the setting.
+			if (input.validity.badInput) input.value = value ?? '';
+			else if (input.value) this.#edit(path, Number(input.value), { rerender: false });
+			else this.#edit(path, undefined, { remove: true, rerender: false });
+		});
+		return this.#placed(el('div', { className: 'config-field' }, fieldHead(meta), input), path);
+	}
+
+	#placed(node, path) {
+		node.dataset.path = path.join('.');
+		return node;
+	}
+
+	/** Whether a setting is put away: it has no effect now, nobody looks for it, and nothing is wrong with it. */
+	#putAway(path) {
+		return Boolean(this.#menu) && !this.#query && !this.#menu.uses(path) && !hasProblem(this.#problems, path);
 	}
 
 	#node(path, value, inheritedMatch) {
@@ -147,7 +234,7 @@ export class ConfigForm {
 		const meta = describe(path, value);
 		const [className, control, node = control] = this.#controlFor(path, value);
 		control.setAttribute('aria-label', meta.title);
-		return el('div', { className }, fieldHead(meta), node);
+		return this.#placed(el('div', { className }, fieldHead(meta), node), path);
 	}
 
 	// The class of the field, its control, and what is shown when that is more than the control.
@@ -189,21 +276,30 @@ export class ConfigForm {
 
 	#group(path, value, inheritedMatch = false) {
 		const body = el('div', { className: 'config-group-body' });
-		const entries = entriesOf(value);
 		const showAll = inheritedMatch || Boolean(this.#query && searchTextOf(path, value).includes(this.#query));
-		if (!entries.length) body.append(el('p', { className: 'config-empty', textContent: text('config.emptyValue') }));
-		for (const [name, item] of entries) {
-			const childPath = [...path, name];
-			if (this.#query && !showAll && !treeMatches(childPath, item, this.#query)) continue;
-			body.append(this.#withActions(this.#node(childPath, item, showAll), path, value, name));
-		}
+		if (!entriesOf(value).length) body.append(el('p', { className: 'config-empty', textContent: text('config.emptyValue') }));
+		this.#appendEntries(body, path, value, showAll);
 		if (!this.#query) body.append(this.#addButton(path, value));
 		return this.#details(path, value, body);
+	}
+
+	/** The settings of a group. `container` is the group in the file, when `value` is only a part of it. */
+	#appendEntries(body, path, value, showAll, container = value) {
+		const away = [];
+		for (const [name, item] of entriesOf(value)) {
+			const childPath = [...path, name];
+			if (this.#query && !showAll && !treeMatches(childPath, item, this.#query)) continue;
+			if (this.#putAway(childPath)) away.push(describe(childPath, item).title);
+			else body.append(this.#withActions(this.#node(childPath, item, showAll), path, container, name));
+		}
+		const separator = text('config.nameSeparator');
+		if (away.length) body.append(el('p', { className: 'config-note', textContent: text('config.putAway', { names: away.join(separator) }) }));
 	}
 
 	#details(path, value, body) {
 		const key = path.join('.');
 		const group = el('details', { className: 'config-group', open: this.#isOpen(path, key) }, this.#summary(path, value), body);
+		this.#placed(group, path);
 		group.addEventListener('toggle', () => {
 			(group.open ? this.#opened : this.#closed).add(key);
 			(group.open ? this.#closed : this.#opened).delete(key);
@@ -211,11 +307,11 @@ export class ConfigForm {
 		return group;
 	}
 
-	// Search opens the matching path. At rest the first top-level section opens; the page begins as
+	// Search opens the matching path. At rest the groups a site is set up with open; the page begins as
 	// a short directory rather than a fully expanded JSON dump.
 	#isOpen(path, key) {
 		if (this.#query || this.#opened.has(key)) return true;
-		return !this.#closed.has(key) && path.length === 1 && ['site', 'publish'].includes(path[0]);
+		return !this.#closed.has(key) && path.length === 1 && ['homepage', 'publish', 'site'].includes(path[0]);
 	}
 
 	#summary(path, value) {
@@ -226,6 +322,7 @@ export class ConfigForm {
 		if (meta.description) main.append(el('p', { textContent: meta.description }));
 		const aside = el('div', { className: 'config-group-summary-aside' });
 		if (!Array.isArray(value) && typeof value.enabled === 'boolean') aside.append(el('span', { className: `config-state ${value.enabled ? 'is-on' : ''}`, textContent: value.enabled ? text('state.enabled') : text('state.disabled') }));
+		if (this.#menu && !this.#menu.uses(path)) aside.append(el('span', { className: 'config-state', textContent: text('config.unused') }));
 		aside.append(el('span', { className: 'config-kind', textContent: countOf(value) }));
 		return el('summary', {}, main, aside);
 	}

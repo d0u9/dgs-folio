@@ -36,6 +36,7 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | choose the home page of a site | `src/components/home-layouts.ts` `HomePage` | a test of `homepage.layout` in a page |
 | tell which kinds of text can carry a note on their origin | `src/lib/provenance.mjs` `notedProvenances` | a test for `original` |
 | list the home pages a site can choose, with the settings of each and the section it needs | `src/lib/homepage.mjs` `homeLayouts` `homeLayoutNames` | the name of a home page in shared code |
+| tell whether a setting has an effect with the chosen home page and the published sections | `src/lib/navigation.mjs` `resolveNavigation`, with uses(path) | comparing the home page or a section in the form |
 | fill in the home page settings a site leaves out | `src/lib/homepage.mjs` `resolveHomepage` | a default at the caller |
 | describe a landing page for search results | `src/lib/site-config.ts` `pageDescription` | reading a `description` in a page |
 | list the links in the main menu | `src/lib/navigation-links.ts` `navigationLinks` | a separate menu on a page |
@@ -78,6 +79,7 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | upload photographs from the Editor's page | `tools/gallery-editor/page/upload.js` `imagesAmong` `uploadImages` | a loop in a workspace |
 | hold what the Editor's page edits, with undo and its version | `tools/gallery-editor/page/draft.js` `Draft` | a history beside the content |
 | drop an answer that something asked for later has overtaken | `tools/gallery-editor/page/latest.js` `Latest` | a counter in a workspace |
+| show what is wrong with a configuration beside its setting | `tools/gallery-editor/page/config-problems.js` `showProblems` `hasProblem` | a check of a value in the form |
 | choose a file from a grouped list | `tools/gallery-editor/page/file-list.js` `FileChooser` | a select and a list per workspace |
 | drag a handle, or a column to a remembered width | `tools/gallery-editor/page/resizer.js` `bindDrag` `bindResizer` | pointer listeners in a workspace |
 

@@ -23,6 +23,12 @@ const checkSite = (site) => {
 	if (problem) throw new EditorError(400, problem.code, problem.message, problem.values);
 };
 
+/** What the form shows of a file: its value, and what is wrong with that. Only the site's file has a schema. */
+const readingOf = (id, source) => {
+	const value = parseTyped(source) ?? null;
+	return { value, problems: id === 'site' ? siteProblems(value).map(({ code, values }) => ({ code, values })) : [] };
+};
+
 const templateFiles = ['writing', 'journal'].flatMap((type) => ['index', 'zh', 'en'].map((language) => ({
 	id: `${type}-${language}`,
 	label: `${type === 'writing' ? 'Writing' : 'Journal'} · ${language}.md`,
@@ -78,7 +84,7 @@ export class ConfigRoutes {
 		const entry = (await findConfigFiles(this.#root)).find((item) => item.id === url.searchParams.get('id'));
 		if (!entry) throw new EditorError(404, 'unknown-config', 'Unknown config file');
 		const source = await readFile(path.join(this.#root, entry.path), 'utf8');
-		return sendJson(response, 200, { ...entry, source, value: parseTyped(source) ?? null, version: versionOf(source) });
+		return sendJson(response, 200, { ...entry, source, ...readingOf(entry.id, source), version: versionOf(source) });
 	}
 
 	// The form pane edits one value at a time and needs the file back with its comments and
@@ -91,14 +97,14 @@ export class ConfigRoutes {
 		if (jsoncErrors(payload.source).length > 0) throw new EditorError(400, 'config-not-json', 'The text is not valid JSON, so the form cannot edit it');
 		// An empty path asks only for a reading of the text, which is how the form catches up
 		// after the file has been edited by hand.
-		if (payload.path.length === 0) return sendJson(response, 200, { source: payload.source, value: parseTyped(payload.source) ?? null });
+		if (payload.path.length === 0) return sendJson(response, 200, { source: payload.source, ...readingOf(payload.id, payload.source) });
 		const list = payload.path.length === 1 && payload.path[0] === 'publish' && validPublish(payload.value) && Array.isArray(payload.value);
 		const preserved = list ? editSectionList(payload.source, payload.path, payload.value) : undefined;
 		const source = preserved ?? applyEdits(payload.source, modify(payload.source, payload.path, payload.value === undefined ? undefined : payload.value, {
 			formattingOptions: indentationOf(payload.source),
 			isArrayInsertion: payload.insert === true,
 		}));
-		return sendJson(response, 200, { source, value: parseTyped(source) ?? null });
+		return sendJson(response, 200, { source, ...readingOf(payload.id, source) });
 	}
 
 	async #saveConfig({ request, response }) {

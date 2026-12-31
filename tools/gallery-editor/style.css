@@ -708,6 +708,25 @@ button:focus-visible, select:focus-visible { border-color: var(--accent); box-sh
 .config-navigation .config-row-actions button:disabled { opacity: .35; cursor: default; }
 .config-navigation .config-field { grid-template-columns: minmax(9rem, 1fr) auto; }
 .config-navigation .config-field:focus-within .config-row-actions { visibility: visible; }
+.config-homepage[aria-busy] { pointer-events: none; }
+.config-home-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); align-items: start; gap: .6rem; padding: .7rem .15rem; border-bottom: 1px solid #ecebe4; }
+.config-home-choice { display: flex; align-items: flex-start; gap: .6rem; padding: .65rem .75rem; border: 1px solid #d3d3cb; border-radius: 5px; background: #fff; cursor: pointer; }
+.config-home-choice:hover { border-color: #9f9f97; }
+.config-home-choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.config-home-choice:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--focus-ring); }
+.config-home-choice:has(input:disabled) { cursor: default; }
+.config-home-choice:has(input:disabled) strong { color: #77776f; }
+.config-home-choice input { flex: 0 0 auto; margin: .1rem 0 0; accent-color: var(--accent); }
+.config-home-choice span { display: grid; gap: .2rem; min-width: 0; }
+.config-home-choice strong { color: #33332e; font-size: .74rem; font-weight: 650; line-height: 1.3; }
+.config-home-choice small { color: #66665f; font-size: .66rem; line-height: 1.45; }
+.config-home-lacking { display: grid; gap: .4rem; }
+.config-home-lacking > button { justify-self: start; min-height: 1.8rem; padding: 0 .65rem; font-size: .66rem; }
+.config-note { margin: 0; padding: .45rem .15rem; color: #66665f; font-size: .65rem; line-height: 1.5; }
+.config-field > .config-note { grid-column: 1 / -1; padding: .1rem 0 0; }
+.config-toggle:has(input:disabled) { opacity: .5; cursor: default; }
+.config-problem { margin: .5rem .85rem; padding: .4rem .6rem; border: 1px solid var(--danger-border); border-radius: 3px; background: var(--danger-soft); color: var(--danger-strong); font-size: .66rem; line-height: 1.5; }
+.config-field > .config-problem { grid-column: 1 / -1; margin: .45rem 0 0; }
 .config-row-actions { display: flex; flex: 0 0 auto; gap: .2rem; visibility: hidden; }
 /* The destructive control only appears on the entry in hand, so a form at rest is a form. */
 .config-field:hover .config-row-actions, .config-field:focus-within .config-row-actions,

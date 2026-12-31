@@ -24,7 +24,7 @@ in `content/`, and set the name and address of the site in `content/site.config.
 
 In the same file, `publish` lists the sections your site has, `homepage` decides what its first page looks like, and
 `sections` holds the settings of each section. The example opens with a large photograph. For a blog, set
-`homepage.layout` to `"blog"`: the home page then lists your articles. See
+`homepage.layout` to `"blog"`, or choose it under Settings in the Editor: the home page then lists your articles. See
 [Choosing a home page](doc/configuration.md#choosing-a-home-page).
 
 | Command | What it does |

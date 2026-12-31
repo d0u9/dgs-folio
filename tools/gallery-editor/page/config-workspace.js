@@ -36,6 +36,7 @@ export class ConfigWorkspace {
 	});
 	#file;
 	#value = null;
+	#problems = [];
 	#query = '';
 	#dirty = false;
 	#restoreWidth;
@@ -123,6 +124,7 @@ export class ConfigWorkspace {
 		this.#file = file;
 		this.#editor.value = this.#file.source;
 		this.#value = this.#file.value;
+		this.#problems = this.#file.problems;
 		this.#formMatches = this.#typing.next();
 		find('path').textContent = this.#file.path;
 		find('form-title').textContent = presentationOf(this.#file).label;
@@ -156,7 +158,7 @@ export class ConfigWorkspace {
 	}
 
 	#renderForm() {
-		const count = this.#form.render(this.#value, this.#query, this.#file?.kind);
+		const count = this.#form.render(this.#value, this.#query, this.#file?.kind, this.#problems);
 		find('search-status').textContent = this.#query ? text('config.found', { count }) : '';
 	}
 
@@ -169,9 +171,10 @@ export class ConfigWorkspace {
 		}
 		this.#edits = this.#edits.then(async () => {
 			if (!current()) return;
-			const result = await post('/api/config/edit', { source: this.#editor.value, path, insert, ...(remove ? {} : { value }) });
+			const result = await post('/api/config/edit', { id: this.#file.id, source: this.#editor.value, path, insert, ...(remove ? {} : { value }) });
 			if (!current()) return;
 			this.#value = result.value;
+			this.#problems = result.problems;
 			// Same rule as the Markdown form: a rewrite that lands on identical text is not an edit.
 			if (result.source !== this.#editor.value) {
 				this.#editor.value = result.source;
@@ -179,6 +182,7 @@ export class ConfigWorkspace {
 				this.#say(text('unsaved'));
 			}
 			if (rerender) this.#renderForm();
+			else this.#form.showProblems(this.#problems);
 		}).catch((error) => { if (current()) this.#say(error.message, true); });
 		return this.#edits;
 	}
@@ -194,10 +198,11 @@ export class ConfigWorkspace {
 		this.#editor.addEventListener('change', async () => {
 			const current = this.#typing.next();
 			try {
-				const { value } = await post('/api/config/edit', { source: this.#editor.value, path: [] });
+				const { value, problems } = await post('/api/config/edit', { id: this.#file.id, source: this.#editor.value, path: [] });
 				if (!current()) return;
 				this.#formMatches = current;
 				this.#value = value;
+				this.#problems = problems;
 				this.#renderForm();
 			} catch (error) { if (current()) this.#say(error.message, true); }
 		});

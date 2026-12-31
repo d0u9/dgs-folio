@@ -113,7 +113,9 @@ in the remaining pages before publishing.
 
 ## Choosing a home page
 
-`homepage.layout` in `content/site.config.jsonc` decides what the home page looks like, in both languages:
+In the Editor, open Settings, select the site configuration, choose the home page at the top and save. It can also
+publish Writing for a blog. By hand, set `homepage.layout` in `content/site.config.jsonc`. It decides what the home
+page looks like, in both languages:
 
 - `photography`, the default, leads with the featured Collection as one large photograph, and has the
   first visible project and the latest Journal entry beside it. When a section is closed or empty, the next of the
