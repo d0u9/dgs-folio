@@ -1,7 +1,7 @@
 ---
-import { getCollection } from 'astro:content';
-import { getJournalTranslation, journalHref, sortJournalEntries } from '../lib/journal';
-import { getWritingTranslation, isListed, sortWriting, writingHref } from '../lib/writing';
+import { navigation } from '../lib/site-config';
+import { getJournalTranslation, journalHref, recentJournal } from '../lib/journal';
+import { getWritingTranslation, listedWriting, writingHref } from '../lib/writing';
 import { projectHref, type Project } from '../lib/projects';
 import LocalizedDate from './LocalizedDate.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
@@ -21,17 +21,17 @@ const project = {
 	description: config.description[lang],
 };
 const hasTag = (tags: string[], entryTags: string[] = []) => tags.some((tag) => entryTags.includes(tag));
-const writingEntries = (await getCollection('writing', isListed))
-	.filter((entry) => hasTag(config.writingTags, entry.data.tags))
-	.sort(sortWriting);
-const journalEntries = (await getCollection('journal'))
+const showWriting = navigation.includes('writing');
+const showJournal = navigation.includes('journal');
+const writingEntries = !showWriting ? [] : (await listedWriting())
+	.filter((entry) => hasTag(config.writingTags, entry.data.tags));
+const journalEntries = !showJournal ? [] : (await recentJournal())
 	.filter((entry) => hasTag(config.journalTags, entry.data.tags))
-	.sort(sortJournalEntries)
 	.slice(0, config.journalEntries);
 const galleryCover = config.galleryCover;
 ---
 
-<SiteLayout title={project.title} description={project.description} current="project" lang={lang} image={galleryCover}>
+<SiteLayout title={project.title} description={project.description} current="projects" lang={lang} image={galleryCover}>
 		<div class="project-main editorial-page">
 			<section class="project-intro" aria-labelledby="project-title">
 				<p class="status">{t('section.project')}</p>
@@ -40,7 +40,7 @@ const galleryCover = config.galleryCover;
 			</section>
 
 			<div class="editorial-grid">
-				<section class="essay-list" aria-labelledby="project-writing-title">
+				{showWriting && <section class="essay-list" aria-labelledby="project-writing-title">
 					<header class="section-header">
 						<h2 id="project-writing-title">{t('project.writing')}</h2>
 					</header>
@@ -59,16 +59,16 @@ const galleryCover = config.galleryCover;
 						</article>
 						);
 					})}
-				</section>
+				</section>}
 
-				<section class="journal-list" aria-labelledby="project-journal-title">
+				<section class="journal-list" aria-labelledby={showJournal ? 'project-journal-title' : undefined}>
 					<a class="gallery-entry" href={`${projectHref(config, lang)}gallery/`} aria-label={t('project.viewGallery')}>
 						<span class="gallery-cover">
 							<Photo src={galleryCover} size="inline" sizes="(max-width: 900px) 92vw, 640px" alt={galleryCover.details?.[lang]?.description ?? ''} />
 							<span class="gallery-callout"><strong>{t('project.gallery')}</strong><span>{t('project.openGallery')}</span></span>
 						</span>
 					</a>
-					<div>
+					{showJournal && <div>
 						<header class="section-header journal-header">
 							<h2 id="project-journal-title">{t('project.journal')}</h2>
 						</header>
@@ -86,7 +86,7 @@ const galleryCover = config.galleryCover;
 							);
 						})}
 						{journalEntries.length > 0 && config.journalTags[0] && <a class="journal-all" href={tagHref('journal', config.journalTags[0], lang)}>{t('project.allJournal')}</a>}
-					</div>
+					</div>}
 				</section>
 			</div>
 		</div>
@@ -98,6 +98,7 @@ const galleryCover = config.galleryCover;
 	.status { margin: 0 0 1rem; color: var(--color-meta); font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; }
 	.description { max-width: 34rem; margin: 1rem 0 0; color: var(--color-copy); font-size: .88rem; line-height: 1.5; }
 	.editorial-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr); gap: clamp(2rem, 3.5vw, 4rem); align-items: start; }
+	.editorial-grid > .journal-list:only-child { grid-column: 1 / -1; max-width: 46rem; }
 	.essay-list, .journal-list { min-width: 0; }
 	.journal-list { border-top: 0; padding-top: 0; }
 	.section-header { display: grid; grid-template-columns: minmax(8.5rem, max-content) minmax(0, 1fr); gap: clamp(1.1rem, 2vw, 2rem); align-items: baseline; min-height: 0; margin-top: clamp(1.1rem, 2.2vh, 1.8rem); padding: 1.05rem .75rem .5rem; border-bottom: 1px solid var(--color-rule-soft); }

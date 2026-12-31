@@ -8,7 +8,7 @@ import GalleryToolbar from './GalleryToolbar.astro';
 import PhotoCounter from './PhotoCounter.astro';
 import PhotoZones from './PhotoZones.astro';
 import { fullPhotoSizes } from '../lib/images';
-import { getPhotoSlug } from '../lib/collection';
+import { getPhotoSlug } from '../lib/page-address.mjs';
 import { type Language, textsFor } from '../lib/locale.mjs';
 
 interface Props {
@@ -36,7 +36,7 @@ const photo = single ? images[photoIndex] : undefined;
 <SiteLayout
 	title={`${t('project.gallery')} — ${projectName}`}
 	description={photo?.details.description || t('project.galleryDescription', { project: projectName })}
-	current="project"
+	current="projects"
 	lang={lang}
 	image={photo ?? project.galleryCover}
 	schema={photo ? { type: 'photograph', caption: photo.details.description, location: photo.details.location, capturedAt: photo.capturedAt } : undefined}

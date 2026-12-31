@@ -1,6 +1,7 @@
 // The form of a configuration file. A file is arbitrary JSON with comments, so the form is built from
 // the value rather than from a schema: objects and arrays become groups, everything else becomes one
 // control. A change is handed to `edit`; the form itself writes nothing.
+import { resolveNavigation, validNavigation } from '../lib/navigation.mjs';
 import { countOf, describe, rawNameOf, searchTextOf, stateOf, treeMatches } from './config-names.js';
 import { el } from './elements.js';
 import { text } from './server.js';
@@ -46,10 +47,13 @@ export class ConfigForm {
 	}
 
 	/** Shows `value`, or only what `query` finds in it. Returns how many settings are shown. */
-	render(value, query) {
+	render(value, query, kind) {
 		this.#query = query;
+		const focused = document.activeElement?.closest('.config-navigation .config-field');
+		const section = focused?.querySelector('input')?.value;
 		const scroll = this.#container.scrollTop;
-		this.#container.replaceChildren(this.#formFor(value));
+		this.#container.replaceChildren(this.#formFor(value, kind));
+		if (section) this.#container.querySelector(`.config-navigation input[value="${section}"]`)?.focus({ preventScroll: true });
 		this.#container.scrollTop = scroll;
 		return this.#container.querySelectorAll('.config-field').length;
 	}
@@ -64,23 +68,74 @@ export class ConfigForm {
 		this.#container.querySelectorAll('.config-group').forEach((group) => { group.open = open; });
 	}
 
-	#formFor(value) {
+	#formFor(value, kind) {
 		if (Array.isArray(value)) return this.#group([], value);
-		if (isContainer(value)) return this.#root(value);
+		if (isContainer(value)) return this.#root(value, kind);
 		// An old editor process still serving the previous build answers without a parsed value, and
 		// that reads nothing like a malformed file -- so the two are reported apart.
 		return el('p', { className: 'config-empty', textContent: value === undefined ? text('config.oldServer') : text('config.notObject') });
 	}
 
-	#root(value) {
+	#root(value, kind) {
 		const root = el('div', { className: 'config-root' });
+		const site = kind === 'site';
+		if (site) this.#navigation(root, value);
 		for (const [name, item] of Object.entries(value)) {
+			if (site && name === 'navigation') continue;
 			if (this.#query && !treeMatches([name], item, this.#query)) continue;
 			root.append(this.#withActions(this.#node([name], item), [], value, name));
 		}
 		if (!root.childElementCount) root.append(el('div', { className: 'config-no-results' }, el('strong', { textContent: text('config.noResults') }), el('span', { textContent: text('config.noResultsHint') })));
 		else if (!this.#query) root.append(this.#addButton([], value));
 		return root;
+	}
+
+	#navigation(root, value) {
+		const path = ['navigation'];
+		const meta = describe(path, value.navigation);
+		if (!validNavigation(value.navigation)) {
+			root.append(el('p', { className: 'config-empty', textContent: text('invalid-navigation') }));
+			return;
+		}
+		const menu = resolveNavigation(value);
+		const choices = menu.choices();
+		const terms = [meta.title, meta.raw, ...choices.map(({ section, enabled }) => searchTextOf([...path, section], enabled))];
+		if (this.#query && !terms.join(' ').toLocaleLowerCase().includes(this.#query)) return;
+		const body = el('div', { className: 'config-group-body' });
+		for (const [index, { section, enabled }] of choices.entries()) {
+			const field = describe([...path, section], enabled);
+			const update = (on) => this.#changeMenu(menu.toggle(section, on));
+			const [, input, toggle] = this.#toggle(path, enabled, update);
+			input.setAttribute('aria-label', field.title);
+			input.value = section;
+			input.defaultChecked = enabled;
+			const actions = el('div', { className: 'config-row-actions' });
+			if (enabled) {
+				const [up, down] = this.#moveButtons(path, menu.sections, index, (next) => this.#changeMenu(next));
+				up.disabled = index === 0;
+				down.disabled = index === menu.sections.length - 1;
+				actions.append(up, down);
+			}
+			const head = fieldHead(field);
+			head.append(actions);
+			body.append(el('div', { className: 'config-field config-field-boolean' }, head, toggle));
+		}
+		const group = this.#details(path, menu.sections, body);
+		group.classList.add('config-navigation');
+		root.append(group);
+	}
+
+	// Until the new order arrives, each arrow on this form still points to the previous list.
+	async #changeMenu(next) {
+		const panel = this.#container.querySelector('.config-navigation');
+		if (panel.hasAttribute('aria-busy')) return;
+		panel.setAttribute('aria-busy', 'true');
+		try {
+			await this.#edit(['navigation'], next);
+		} finally {
+			panel.removeAttribute('aria-busy');
+			if (panel.isConnected) panel.querySelectorAll('input').forEach((input) => { input.checked = input.defaultChecked; });
+		}
 	}
 
 	#node(path, value, inheritedMatch) {
@@ -115,7 +170,7 @@ export class ConfigForm {
 		return ['config-field', control];
 	}
 
-	#toggle(path, value) {
+	#toggle(path, value, change = (next) => this.#edit(path, next, { rerender: false })) {
 		const input = el('input', { type: 'checkbox', checked: value });
 		const state = el('span', { className: 'config-toggle-state', textContent: stateOf(path, value) });
 		input.addEventListener('change', () => {
@@ -125,7 +180,7 @@ export class ConfigForm {
 				groupState.textContent = input.checked ? text('state.enabled') : text('state.disabled');
 				groupState.classList.toggle('is-on', input.checked);
 			}
-			this.#edit(path, input.checked, { rerender: false });
+			change(input.checked);
 		});
 		const toggle = el('label', { className: 'config-toggle' }, input, el('span', { className: 'config-toggle-track', 'aria-hidden': 'true' }), state);
 		return ['config-field config-field-boolean', input, toggle];
@@ -142,6 +197,10 @@ export class ConfigForm {
 			body.append(this.#withActions(this.#node(childPath, item, showAll), path, value, name));
 		}
 		if (!this.#query) body.append(this.#addButton(path, value));
+		return this.#details(path, value, body);
+	}
+
+	#details(path, value, body) {
 		const key = path.join('.');
 		const group = el('details', { className: 'config-group', open: this.#isOpen(path, key) }, this.#summary(path, value), body);
 		group.addEventListener('toggle', () => {
@@ -155,7 +214,7 @@ export class ConfigForm {
 	// a short directory rather than a fully expanded JSON dump.
 	#isOpen(path, key) {
 		if (this.#query || this.#opened.has(key)) return true;
-		return !this.#closed.has(key) && path.length === 1 && path[0] === 'site';
+		return !this.#closed.has(key) && path.length === 1 && ['site', 'navigation'].includes(path[0]);
 	}
 
 	#summary(path, value) {
@@ -185,12 +244,12 @@ export class ConfigForm {
 		return node;
 	}
 
-	#moveButtons(path, list, index) {
+	#moveButtons(path, list, index, change = (next) => this.#edit(path, next)) {
 		const move = (to) => {
 			if (to < 0 || to >= list.length) return;
 			const next = [...list];
 			next.splice(to, 0, ...next.splice(index, 1));
-			this.#edit(path, next);
+			change(next);
 		};
 		const up = el('button', { type: 'button', textContent: '↑', title: text('row.moveUp', { number: index + 1 }), 'aria-label': text('row.up') });
 		const down = el('button', { type: 'button', textContent: '↓', title: text('row.moveDown', { number: index + 1 }), 'aria-label': text('row.down') });

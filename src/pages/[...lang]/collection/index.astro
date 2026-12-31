@@ -1,6 +1,7 @@
 ---
 import EditorialPage from '../../../layouts/EditorialPage.astro';
 import { sectionDescription } from '../../../lib/site-config';
+import { compareCollections } from '../../../lib/collection';
 import { getCollection } from 'astro:content';
 import { collectionHref, getCollectionGallery, getCollectionTranslation } from '../../../lib/collection';
 import { textsFor } from '../../../lib/locale.mjs';
@@ -9,7 +10,7 @@ import { inBothLanguages } from '../../../lib/language-routes.mjs';
 
 export const getStaticPaths = inBothLanguages();
 
-const entries = (await getCollection('collection')).sort((a, b) => a.data.title.localeCompare(b.data.title, 'en'));
+const entries = (await getCollection('collection')).sort(compareCollections);
 const { lang } = Astro.props;
 const collectionItems = entries.map((entry) => ({ href: collectionHref(entry, lang), gallery: getCollectionGallery(entry), ...getCollectionTranslation(entry, lang) }));
 const t = textsFor(lang);

@@ -1,4 +1,5 @@
 import rawSiteConfig from '/content/site.config.jsonc?raw';
+import { resolveNavigation, type Section } from './navigation.mjs';
 import { parseJsonc } from './jsonc.mjs';
 import { provenanceValues } from './provenance.mjs';
 import type { Language } from './locale.mjs';
@@ -7,6 +8,8 @@ type Localized = { en: string; zh: string };
 
 type SiteConfig = {
 	schemaVersion: number;
+	navigation?: Section[];
+	homepage?: { featuredCollection?: string };
 	site: {
 		name: string;
 		wordmark?: [string, string?];
@@ -60,6 +63,7 @@ export type AnalyticsProvider = {
 export type SectionKey = 'home' | 'journal' | 'collection' | 'writing' | 'writingArchive';
 
 const siteConfig = parseJsonc<SiteConfig>(rawSiteConfig, 'content/site.config.jsonc');
+export const navigation = resolveNavigation(siteConfig);
 
 /** The contacts the site shows. One that is hidden or has no text yet is not ready to show. */
 export const visibleContacts = (siteConfig.contact?.contacts ?? []).filter((contact) => !contact.hidden && contact.text);

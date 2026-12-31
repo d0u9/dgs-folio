@@ -1,3 +1,4 @@
+import { buildConfig } from './lib/build-config.mjs';
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
@@ -62,4 +63,9 @@ const journal = defineCollection({
 	}),
 });
 
-export const collections = { collection, writing, journal };
+const { navigation } = buildConfig();
+export const collections = {
+	...(navigation.includes('collection') && { collection }),
+	...(navigation.includes('writing') && { writing }),
+	...(navigation.includes('journal') && { journal }),
+};

@@ -98,6 +98,11 @@ test('saves a config file and a template, and refuses JSON that does not parse',
 	const editor = await startEditor(t);
 	const config = (await editor.get('/api/config?id=site')).body;
 	assert.equal((await editor.post('/api/config', { ...config, source: '{ broken' })).status, 400);
+	for (const navigation of [['writing', 'writing'], ['unknown'], false, null]) {
+		const result = await editor.post('/api/config', { ...config, source: JSON.stringify({ navigation }) });
+		assert.equal(result.status, 400);
+		assert.equal(result.body.code, 'invalid-navigation');
+	}
 	assert.equal(await editor.read('content/site.config.jsonc'), config.source);
 	assert.equal((await editor.post('/api/config', { ...config, source: '{}\n' })).status, 200);
 	assert.equal(await editor.read('content/site.config.jsonc'), '{}\n');
@@ -119,4 +124,43 @@ test('discards tracked and untracked changes, and commits what is staged', async
 	assert.equal((await editor.post('/api/git/stage', { file: `${bundle}/en.md` })).body.staged.length, 1);
 	assert.equal((await editor.post('/api/git/commit', { message: 'Change' })).status, 201);
 	assert.match(editor.git('log', '-1', '--format=%s'), /^Change$/m);
+});
+
+test('section edits keep JSONC comments, escaped names and the final comma', async (t) => {
+	const editor = await startEditor(t);
+	const source = [
+		'{', '  "navigation": [', '    // First essay', '    "writing", // Text',
+		'    /* Pictures */ "collection",', '    // Notes', '    "jo\\u0075rnal", // Last', '  ],', '  "unrelated": 1', '}', '',
+	].join('\r\n');
+	const edit = async (before, value) => {
+		const result = await editor.post('/api/config/edit', { source: before, path: ['navigation'], value });
+		assert.equal(result.status, 200);
+		assert.deepEqual(result.body.value.navigation, value);
+		assert.equal(result.body.value.unrelated, 1);
+		for (const comment of ['// First essay', '// Text', '/* Pictures */', '// Notes', '// Last']) {
+			assert.equal(result.body.source.split(comment).length, 2, comment);
+		}
+		return result.body.source;
+	};
+	const moved = await edit(source, ['writing', 'journal', 'collection']);
+	assert.ok(moved.indexOf('// Notes') < moved.indexOf('/* Pictures */'));
+	assert.ok(moved.includes('"jo\\u0075rnal", // Last'));
+	assert.ok(moved.includes('"writing", // Text'));
+	assert.equal(await edit(moved, ['writing', 'collection', 'journal']), source);
+	const closed = await edit(source, ['writing', 'journal']);
+	const one = await edit(closed, ['writing']);
+	const empty = await edit(one, []);
+	await edit(empty, ['journal']);
+});
+
+test('turning a last section on or off keeps comments in a single line list', async (t) => {
+	const editor = await startEditor(t);
+	const source = '{"navigation":["writing" /* first */, "about" /* intro */]}';
+	const edit = async (source, value) => (await editor.post('/api/config/edit', { source, path: ['navigation'], value })).body;
+	const fewer = await edit(source, ['writing']);
+	assert.deepEqual(fewer.value.navigation, ['writing']);
+	assert.match(fewer.source, /first.*intro/);
+	const more = await edit(fewer.source, ['writing', 'about']);
+	assert.deepEqual(more.value.navigation, ['writing', 'about']);
+	assert.match(more.source, /first.*intro/);
 });

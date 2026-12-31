@@ -20,6 +20,9 @@ importers:
       '@fontsource-variable/noto-serif-sc':
         specifier: ^6.0.0
         version: 6.0.0
+      hast-util-raw:
+        specifier: ^9.2.2
+        version: 9.2.2
       js-yaml:
         specifier: ^5.6.1
         version: 5.6.1

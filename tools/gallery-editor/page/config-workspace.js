@@ -40,6 +40,10 @@ export class ConfigWorkspace {
 	#dirty = false;
 	#restoreWidth;
 	#opening = new Latest();
+	// Form edits share a queue until the author types. That starts a different draft,
+	// invalidating queued edits as well as pending readings of the previous text.
+	#typing = new Latest();
+	#formMatches = () => false;
 	#files = new FileChooser({
 		select: find('entry'),
 		list: find('list'),
@@ -80,13 +84,15 @@ export class ConfigWorkspace {
 		try {
 			// Another file may be open by the time the answer arrives.
 			const file = this.#file;
+			await this.#edits;
+			if (file !== this.#file) return;
 			const source = this.#editor.value;
 			const result = await post('/api/config', { id: file.id, source, version: file.version });
 			file.version = result.version;
 			file.source = source;
-			if (file === this.#file) {
+			if (file === this.#file && source === this.#editor.value) {
 				this.#setDirty(false);
-				this.#say(text('saved', { path: result.path }));
+				this.#say(result.restart ? text('menu.restart') : text('saved', { path: result.path }));
 			}
 			await showBrokenConfigs();
 		} catch (error) { this.#say(error.message, true); }
@@ -117,6 +123,7 @@ export class ConfigWorkspace {
 		this.#file = file;
 		this.#editor.value = this.#file.source;
 		this.#value = this.#file.value;
+		this.#formMatches = this.#typing.next();
 		find('path').textContent = this.#file.path;
 		find('form-title').textContent = presentationOf(this.#file).label;
 		find('search').value = '';
@@ -149,17 +156,21 @@ export class ConfigWorkspace {
 	}
 
 	#renderForm() {
-		const count = this.#form.render(this.#value, this.#query);
+		const count = this.#form.render(this.#value, this.#query, this.#file?.kind);
 		find('search-status').textContent = this.#query ? text('config.found', { count }) : '';
 	}
 
 	#edit(path, value, { insert = false, remove = false, rerender = true } = {}) {
 		// An edit belongs to the file it was made in, which may be closed before its turn or its answer comes.
-		const file = this.#file;
+		const current = this.#formMatches;
+		if (!current()) {
+			this.#say(text('config.sourceChanged'), true);
+			return;
+		}
 		this.#edits = this.#edits.then(async () => {
-			if (file !== this.#file) return;
+			if (!current()) return;
 			const result = await post('/api/config/edit', { source: this.#editor.value, path, insert, ...(remove ? {} : { value }) });
-			if (file !== this.#file) return;
+			if (!current()) return;
 			this.#value = result.value;
 			// Same rule as the Markdown form: a rewrite that lands on identical text is not an edit.
 			if (result.source !== this.#editor.value) {
@@ -168,22 +179,27 @@ export class ConfigWorkspace {
 				this.#say(text('unsaved'));
 			}
 			if (rerender) this.#renderForm();
-		}).catch((error) => this.#say(error.message, true));
+		}).catch((error) => { if (current()) this.#say(error.message, true); });
 		return this.#edits;
 	}
 
 	#bindSource() {
-		this.#editor.addEventListener('input', () => { this.#setDirty(true); this.#say(text('unsaved')); });
+		this.#editor.addEventListener('input', () => {
+			this.#typing.next();
+			this.#setDirty(true);
+			this.#say(text('unsaved'));
+		});
 		// The file may have been reshaped by hand, so once the typing stops the form asks for a fresh
 		// reading of the text rather than going on showing the shape it was built from.
 		this.#editor.addEventListener('change', async () => {
+			const current = this.#typing.next();
 			try {
-				const file = this.#file;
 				const { value } = await post('/api/config/edit', { source: this.#editor.value, path: [] });
-				if (file !== this.#file) return;
+				if (!current()) return;
+				this.#formMatches = current;
 				this.#value = value;
 				this.#renderForm();
-			} catch (error) { this.#say(error.message, true); }
+			} catch (error) { if (current()) this.#say(error.message, true); }
 		});
 		find('source-toggle').addEventListener('click', () => this.#setSourceVisible(find('workspace').classList.contains('is-source-hidden')));
 		this.#restoreWidth = bindResizer(find('resizer'), {

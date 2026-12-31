@@ -1,93 +1,69 @@
 ---
+// The home page: the featured Collection, large, with the project and
+// the latest Journal entry beside it. The order of the menu does not change it.
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import { getCollection } from 'astro:content';
-import { getJournalTranslation, journalHref, sortJournalEntries } from '../../lib/journal';
 import LocalizedDate from '../../components/LocalizedDate.astro';
 import Photo from '../../components/Photo.astro';
-import { collectionHref, getCollectionGallery, getCollectionSlug, getCollectionTranslation } from '../../lib/collection';
-import { navigationProjects, projectHref } from '../../lib/projects';
 import siteConfig, { sectionDescription } from '../../lib/site-config';
+import { homeFeatures } from '../../lib/home';
 import { textsFor } from '../../lib/locale.mjs';
 import { inBothLanguages } from '../../lib/language-routes.mjs';
 
 export const getStaticPaths = inBothLanguages();
 
-// The homepage features whichever project comes first in the navigation.
-const featuredProject = navigationProjects[0];
-
 const { lang } = Astro.props;
-const isChinese = lang === 'zh';
 const t = textsFor(lang);
-// The homepage was the one page with nothing of its own to say, so it fell back to the
-// site-wide description -- the same sentence its own <title> already carries.
 const homeDescription = sectionDescription('home', lang);
-const language = isChinese ? 'zh' : 'en';
-const collections = await getCollection('collection');
-const featuredCollection = collections.find((entry) => getCollectionSlug(entry) === siteConfig.homepage.featuredCollection);
-if (!featuredCollection) throw new Error(`Featured Collection not found: ${siteConfig.homepage.featuredCollection}`);
-const featuredCollectionGallery = getCollectionGallery(featuredCollection);
-const cover = featuredCollectionGallery.cover;
-const { title: collectionTitle, description: collectionDescription } = getCollectionTranslation(featuredCollection, language);
-const coverIndex = featuredCollectionGallery.images.findIndex((image) => image.src === cover.src);
-const collectionAlt = featuredCollectionGallery.captions[coverIndex]?.[language]?.description ?? collectionTitle;
-const photoCount = featuredCollectionGallery.images.length;
-// Match the main photograph’s responsive stage width.
+const features = await homeFeatures(lang, { only: ['collection', 'projects', 'journal'] });
+// A site that publishes none of these shows what it has.
+const [lead, ...others] = features.length > 0 ? features : await homeFeatures(lang);
+const cover = lead?.image;
 const stageSizes = '(max-width: 700px) calc(100vw - 2.2rem), 72vw';
-
-const latestJournal = (await getCollection('journal')).sort(sortJournalEntries)[0];
-const { title: latestJournalTitle, compiledContent } = getJournalTranslation(latestJournal, language);
-// The whole entry is one link, so the excerpt has to be plain text: a link inside the rendered
-// paragraph would otherwise nest one anchor in another. Tags go, entities stay.
-const latestJournalExcerpt = (await compiledContent?.())
-	?.match(/<p>([\s\S]*?)<\/p>/)?.[1]
-	?.replace(/<[^>]+>/g, '')
-	.trim();
 ---
 
 <SiteLayout lang={lang} description={homeDescription} image={cover} schema={{ type: 'website' }}>
 	<div class="page-shell editorial-page editorial-home">
-		<div class="home-frame" style={`--cover-ratio: ${cover.width / cover.height}`}>
-			<a class="stage" href={collectionHref(featuredCollection, language)}>
-				<Photo src={cover} size="full" sizes={stageSizes} alt={collectionAlt} loading="eager" fetchpriority="high" />
-				<div class="lead stage-info">
-					<p class="label">{t('home.featuredCollection')}<span class="label-detail">{t('count.photographs', { count: photoCount })}</span></p>
-					<h1 class="stage-title">{collectionTitle}</h1>
-					{collectionDescription && <p class="summary">{collectionDescription}</p>}
-					<span class="more">{t('home.viewCollection')}<span class="arrow" aria-hidden="true">→</span></span>
+		<div class:list={['home-frame', { 'text-first': !cover, 'solo': !others.length }]} style={cover && `--cover-ratio: ${cover.width / cover.height}`}>
+			{lead ? (
+				<a class={cover ? 'stage' : 'headline'} href={lead.href}>
+					{cover && <Photo src={cover} size="full" sizes={stageSizes} alt={lead.alt ?? lead.title} loading="eager" fetchpriority="high" />}
+					<div class:list={['lead', { 'stage-info': cover }]}>
+						{(lead.label !== lead.title || lead.date || lead.count) && <p class="label">{lead.label}
+							{lead.count && <span class="label-detail">{t('count.photographs', { count: lead.count })}</span>}
+							{lead.date && <span class="label-detail"><LocalizedDate value={lead.date} lang={lang} mode="date" /></span>}
+						</p>}
+						<h1 class="stage-title">{lead.title}</h1>
+						{lead.description && <p class="summary">{lead.description}</p>}
+						{lead.action && <span class="more">{lead.action}<span class="arrow" aria-hidden="true">→</span></span>}
+					</div>
+				</a>
+			) : (
+				<div class="headline"><h1>{siteConfig.site.name}</h1><p class="summary">{siteConfig.site.description}</p></div>
+			)}
+			{others.length > 0 && (
+				<div class="home-text">
+					<ul class="also" aria-label={t('home.more')}>
+						{others.map((entry) => (
+							<li>
+								<a class:list={['entry', { 'entry-feature': entry.action }]} href={entry.href}>
+									{(entry.label !== entry.title || entry.date) && (
+										<span class="label">{entry.label}{entry.date && <span class="label-detail"><LocalizedDate value={entry.date} lang={lang} mode="date" /></span>}</span>
+									)}
+									{entry.image && <span class="project-card">
+										<Photo src={entry.image} size="inline" sizes="(max-width: 700px) calc(100vw - 2.2rem), 22rem" alt={entry.alt ?? entry.title} />
+									</span>}
+									<div class="entry-heading"><h2>{entry.title}</h2><span class="entry-arrow" aria-hidden="true">→</span></div>
+									{entry.description && <span class="summary">{entry.description}</span>}
+									{entry.action && <span class="feature-footer">
+										{entry.count !== undefined && <span class="label">{t('count.photographs', { count: entry.count })}</span>}
+										<span class="more">{entry.action}<span class="arrow" aria-hidden="true">→</span></span>
+									</span>}
+								</a>
+							</li>
+						))}
+					</ul>
 				</div>
-
-			</a>
-
-			<div class="home-text">
-
-				<ul class="also" aria-label={t('home.more')}>
-					{featuredProject && (
-					<li>
-						<a class="entry entry-project" href={projectHref(featuredProject, language)}>
-							<span class="label"><span class="project-label-original">{t('section.project')}</span><span class="project-label-current" hidden>{t('home.ongoingProject')}</span></span>
-							{/* The same photograph card the project page opens its gallery with. */}
-							<span class="project-card">
-								<Photo src={featuredProject.galleryCover} size="inline" sizes="(max-width: 700px) calc(100vw - 2.2rem), 22rem" alt={featuredProject.galleryCover.details?.[language]?.description ?? ''} />
-							</span>
-							<div class="entry-heading">
-								<h2>{featuredProject.navLabel[language]}</h2><span class="entry-arrow" aria-hidden="true">→</span></div>
-							{featuredProject.description[language] && <span class="summary">{featuredProject.description[language]}</span>}
-							<span class="project-footer">
-								<span class="label">{t('count.photographs', { count: featuredProject.gallery.length })}</span>
-								<span class="more">{t('home.viewProject')}<span class="arrow" aria-hidden="true">→</span></span>
-							</span>
-						</a>
-					</li>
-					)}
-					<li>
-						<a class="entry" href={journalHref(latestJournal, language)}>
-							<span class="label">{t('home.latestJournal')}<span class="label-detail"><LocalizedDate value={latestJournal.data.date} lang={lang} mode="date" /></span></span>
-							<div class="entry-heading"><h2>{latestJournalTitle ?? t('section.journal')}</h2><span class="entry-arrow" aria-hidden="true">→</span></div>
-							{latestJournalExcerpt && <span class="summary" set:html={latestJournalExcerpt} />}
-						</a>
-					</li>
-				</ul>
-			</div>
+			)}
 		</div>
 	</div>
 </SiteLayout>
@@ -166,11 +142,13 @@ const latestJournalExcerpt = (await compiledContent?.())
 	.project-card { position: relative; display: block; margin-top: .75rem; overflow: hidden; aspect-ratio: 3 / 2; background: var(--color-surface-soft); }
 	.project-card :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
 	.entry-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-	.entry-project { display: block; }
-	.project-footer, .project-label-current { display: none; }
-	.entry-project .entry-heading { margin-top: 1rem; }
+	.entry-feature .entry-heading { margin-top: 1rem; }
 	.entry-heading h2 { min-width: 0; overflow-wrap: anywhere; }
-	.entry-project h2 { margin-top: 0; }
+	.entry-feature h2 { margin-top: 0; }
+	.entry-feature .entry-heading .entry-arrow { display: none; }
+	.entry-feature .summary { display: block; overflow: visible; -webkit-line-clamp: unset; }
+	.feature-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .75rem; }
+	.feature-footer .more { margin-top: 0; color: var(--color-meta); }
 	.entry-arrow { flex: none; }
 
 	.entry-arrow { color: var(--home-meta-color); font-size: .8rem; }
@@ -245,13 +223,7 @@ const latestJournalExcerpt = (await compiledContent?.())
 		.stage .stage-info .more { color: var(--color-on-photo); }
 		.stage:is(:hover, :focus-visible) .stage-info .more { color: var(--color-on-photo); }
 
-		.project-label-original { display: none; }
-		.project-label-current { display: inline; }
-		.project-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .75rem; }
-		.project-footer .more { margin-top: 0; color: var(--color-meta); }
-		.entry-project:is(:hover, :focus-visible) .project-footer .more { color: var(--color-strong); }
-		.entry-project .entry-heading .entry-arrow { display: none; }
-		.entry-project .summary { display: block; overflow: visible; -webkit-line-clamp: unset; }
+		.entry-feature:is(:hover, :focus-visible) .feature-footer .more { color: var(--color-strong); }
 		.home-text { min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
 		.also { flex: 1; display: flex; flex-direction: column; justify-content: space-between; margin-top: 1.25rem; }
 		.entry { padding-top: 1.5rem; }
@@ -300,17 +272,26 @@ const latestJournalExcerpt = (await compiledContent?.())
 		.home-text { margin-top: 1.5rem; }
 		.home-text > .also { margin-top: 0; border-top: 1px solid var(--color-rule-soft); }
 		.entry { padding-top: 1.25rem; }
-		.project-label-original { display: none; }
-		.project-label-current { display: inline; }
 		.project-card { margin-top: .8rem; }
 		.entry .entry-heading { margin-top: .85rem; }
 		.entry h2 { margin-top: 0; }
-		.entry-project .entry-heading .entry-arrow { display: none; }
 		.entry .summary { display: block; overflow: visible; -webkit-line-clamp: unset; }
-		.project-footer { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .6rem; }
-		.project-footer .more { margin-top: 0; color: var(--color-meta); }
+		.feature-footer { flex-direction: row-reverse; margin-top: .6rem; }
 		.summary { line-height: 1.8; }
 		.summary:lang(zh), .stage-info .summary:lang(zh) { line-height: 1.85; }
 		.also li + li { margin-top: 1.5rem; }
+	}
+	.home-frame.text-first {
+		width: 100%;
+		max-width: 68rem;
+		margin-inline: auto;
+		grid-template-columns: minmax(0, 1fr) var(--text-width);
+	}
+	.headline { display: block; align-self: center; padding-block: clamp(2rem, 8vh, 6rem); overflow-wrap: anywhere; }
+	.headline h1 { font-size: var(--type-page-title); line-height: 1.35; }
+	.headline .summary { max-width: 36rem; font-size: .9rem; }
+	.home-frame.solo { display: block; width: 100%; max-width: 46rem; margin-inline: auto; }
+	@media (min-width: 701px) {
+		.home-frame.solo .stage { max-width: calc(78svh * var(--cover-ratio)); margin-inline: auto; }
 	}
 </style>

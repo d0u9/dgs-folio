@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { resolveNavigation } from '../../../src/lib/navigation.mjs';
 import { needsChrome } from '../../../scripts/test-chrome.mjs';
 import { entry, files, message, messages, openContent, second } from './content-page.mjs';
 import { allowHolding } from './hold.mjs';
@@ -305,4 +306,61 @@ test('saves and uploads in the entry it was asked to, whichever is open by then'
 	assert.deepEqual(page, { during: [messages.unsaved, true], saved: message('saved', { path: old }), uploaded: [['1.jpg', '2.jpg'], 'Changed\n'] });
 	assert.equal(await editor.read(`${old}/zh.md`), 'Other\n');
 	for (const name of ['8.jpg', '9.jpg']) assert.equal(await editor.read(`${old}/images/${name}`), 'new');
+});
+
+test('an unpublished workspace keeps the files editable without public or preview links', needsChrome, async (t) => {
+	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': '{"navigation":["about"]}' });
+	const result = await evaluate(async () => {
+		const state = () => [find('#content-view').hidden, find('#content-preview').hidden, find('#content-view-note').textContent];
+		const views = [state()];
+		find('[data-status="draft"]').click();
+		await until(() => location.pathname.includes('260101-first'));
+		views.push(state());
+		return views;
+	});
+	assert.deepEqual(result, Array(2).fill([true, true, messages['menu.off']]));
+});
+
+test('a second editor can turn off links without reloading the first or losing a draft', needsChrome, async (t) => {
+	const { editor, evaluate } = await openContent(t, '/writing', {}, resolveNavigation({ navigation: ['writing'] }));
+	const file = (await editor.get('/api/config?id=site')).body;
+	const save = (navigation, version) => editor.post('/api/config', { id: 'site', version, source: JSON.stringify({ navigation }) });
+	await evaluate(allowHolding);
+	const set = async (off) => evaluate(async (hidden) => {
+		const link = find('#content-view');
+		const release = hold('/api/sections');
+		window.dispatchEvent(new Event('focus'));
+		const pending = [link, find('#content-preview')].every((item) => item.hidden && !item.hasAttribute('href'));
+		await release();
+		if (!pending) throw new Error('Stale links during publication check');
+		await until(() => link.hidden === hidden && find('#content-view-note').hidden !== hidden);
+		return [link.hasAttribute('href'), editor.value];
+	}, off);
+	const original = await evaluate(() => {
+		if (find('#content-view').hidden) throw new Error('Expected a live article');
+		editor.value += 'Local edit';
+		editor.dispatchEvent(new Event('input'));
+		return editor.value;
+	});
+	const closed = await save([], file.version);
+	assert.deepEqual(await set(true), [false, original]);
+	await save(['writing'], closed.body.version);
+	await editor.restart(resolveNavigation({ navigation: [] }));
+	assert.deepEqual(await set(true), [false, original]);
+	await editor.restart(resolveNavigation({ navigation: ['writing'] }));
+	assert.deepEqual(await set(false), [true, original]);
+	await evaluate(async () => {
+		answers.push(true);
+		entryNamed('first').click();
+		await until(() => !find('#content-preview').hidden);
+	});
+	await editor.restart(resolveNavigation({ navigation: [] }));
+	const preview = await evaluate(async () => {
+		const link = find('#content-preview');
+		const before = link.getAttribute('href');
+		window.dispatchEvent(new Event('focus'));
+		await until(() => !find('#content-view-note').hidden);
+		return [before, link.hidden, link.hasAttribute('href'), find('#content-view-note').textContent];
+	});
+	assert.deepEqual(preview, ['/zh/writing/preview/first/', true, false, messages['menu.off']]);
 });

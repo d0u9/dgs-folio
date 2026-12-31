@@ -56,19 +56,28 @@ const remoteFor = (t, root, git) => {
 	};
 };
 
+// Keep the origin while replacing the server that registered the live routes.
+const restartServer = async (server, handler) => {
+	const { port } = server.address();
+	await new Promise((done) => { server.close(done); server.closeAllConnections(); });
+	server.removeAllListeners('request');
+	server.on('request', handler);
+	await new Promise((done) => server.listen(port, '127.0.0.1', done));
+};
+
 /**
  * A throwaway repository holding a copy of the Editor and invented content. Running
  * root from its own location, so running the copy keeps every write inside the temporary directory.
  * `extra` adds files to them.
  */
-export const startEditor = async (t, { base = '/', extra = {} } = {}) => {
+export const startEditor = async (t, { base = '/', extra = {}, navigation } = {}) => {
 	const root = await mkdtemp(path.join(tmpdir(), 'editor-test-'));
 	t.after(() => rm(root, { recursive: true, force: true }));
 	await cp(editorDirectory, path.join(root, 'tools/gallery-editor'), { recursive: true });
 	await cp(path.join(repository, 'example/templates'), path.join(root, 'templates'), { recursive: true });
 	await symlink(path.join(repository, 'node_modules'), path.join(root, 'node_modules'));
 	await mkdir(path.join(root, 'src/lib'), { recursive: true });
-	for (const file of ['file-store.mjs', 'frontmatter.mjs', 'language-path.mjs', 'new-bundle.mjs', 'page-address.mjs', 'provenance.mjs', 'published-tags.mjs', 'texts.mjs', 'writing-slug.mjs', 'zoned-time.mjs']) await cp(path.join(repository, 'src/lib', file), path.join(root, 'src/lib', file));
+	for (const file of ['file-store.mjs', 'frontmatter.mjs', 'language-path.mjs', 'new-bundle.mjs', 'navigation.mjs', 'page-address.mjs', 'provenance.mjs', 'published-tags.mjs', 'texts.mjs', 'writing-slug.mjs', 'zoned-time.mjs']) await cp(path.join(repository, 'src/lib', file), path.join(root, 'src/lib', file));
 	for (const [file, source] of Object.entries({ ...files, ...extra })) {
 		await mkdir(path.dirname(path.join(root, file)), { recursive: true });
 		await writeFile(path.join(root, file), source);
@@ -79,7 +88,8 @@ export const startEditor = async (t, { base = '/', extra = {} } = {}) => {
 	git('commit', '--quiet', '-m', 'Start');
 
 	const { createEditorMiddleware } = await import(pathToFileURL(path.join(root, 'tools/gallery-editor/server.mjs')).href);
-	const server = createServer(createEditorMiddleware({ base, root }));
+	const middleware = (menu) => createEditorMiddleware({ base, root, navigation: menu });
+	const server = createServer(middleware(navigation));
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 	t.after(() => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }));
 	const origin = `http://127.0.0.1:${server.address().port}`;
@@ -104,6 +114,7 @@ export const startEditor = async (t, { base = '/', extra = {} } = {}) => {
 	});
 	return {
 		origin,
+		restart: (menu) => restartServer(server, middleware(menu)),
 		root,
 		git,
 		...remoteFor(t, root, git),

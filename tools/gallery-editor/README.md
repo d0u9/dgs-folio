@@ -668,6 +668,24 @@ changes, switching the template or workspace first asks whether to discard them.
 
 ## Settings
 
+### Published sections
+
+Open the site configuration and expand Sections and order. A switch controls whether
+the section has pages in both languages. Use the arrows to order enabled sections in the menu and
+on the homepage. Disabled sections remain below them. Enabling one puts it last. All projects
+move together. Saving changes only the configuration. The photographs, entries and drafts remain
+editable even when their public links and previews are unavailable.
+
+The source shows the ordered `navigation` array. Without the field, every section is available in
+the default order. An empty list closes every section. The editor checks hand-written names and
+duplicates before saving. The Editor checks the saved configuration and the current server when
+you enter a workspace or refocus the tab. A disabled workspace keeps its files but loses the
+link to the public page. When the editor asks for a restart, restart the development server.
+Returning to the open tab refreshes its links without discarding edits. Rebuild to update the public
+output.
+
+### Files and form
+
 The `设置` workspace views and edits configuration files directly. The left column is grouped by site,
 About, projects and books, and Gallery. Each entry shows a readable name first and then the actual
 filename. The filter at the top narrows the list by name, group, path or filename. It contains:

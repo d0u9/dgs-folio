@@ -12,6 +12,8 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | To | Use | Not |
 | --- | --- | --- |
 | read the site's configuration | `src/lib/site-config.ts` | a second import of `content/site.config.jsonc` in `src/` |
+| read the configuration before Astro loads pages and collections | `src/lib/build-config.mjs` `buildConfig` | independent configuration reads in the two entry points |
+| decide which sections to publish and in what order | `src/lib/navigation.mjs` `resolveNavigation` | separate switches for routes and links |
 | read a JSONC file | `src/lib/jsonc.mjs` `parseJsonc` | removing the comments by hand |
 | read or replace a field of frontmatter outside the collection schema | `src/lib/frontmatter.mjs` `frontmatterField` `frontmatterList` `replaceField` | a regular expression at the caller |
 | list Collections, their photographs and routes | `src/lib/collection.ts` `getCollectionGallery` `getCollectionRoutes` | a glob in a page |
@@ -28,6 +30,8 @@ when one of them no longer exists, so a row moves in the change that moves its o
 
 | To | Use | Not |
 | --- | --- | --- |
+| get the entry of a section for a home page | `src/lib/home.ts` `homeFeatures` | a query of the section in a home page |
+| list the links in the main menu | `src/lib/navigation-links.ts` `navigationLinks` | a separate menu on a page |
 | build the address of a page | `src/lib/page-address.mjs` | a path joined in a page or in the Editor |
 | find the public name of an essay | `src/lib/writing-slug.mjs` `writingSlug` | the directory name |
 | make a page in both languages | `src/lib/language-routes.mjs` `inBothLanguages` | a second file below `src/pages/zh/` |

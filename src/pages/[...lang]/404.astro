@@ -1,5 +1,6 @@
 ---
 import EditorialPage from '../../layouts/EditorialPage.astro';
+import { navigationLinks } from '../../lib/navigation-links';
 import { languagePrefix, textsFor } from '../../lib/locale.mjs';
 import { inBothLanguages } from '../../lib/language-routes.mjs';
 
@@ -11,6 +12,9 @@ const t = textsFor(lang);
 // A host can answer every unknown address with the English page, so each one also speaks to a reader
 // of the other language.
 const other = lang === 'zh' ? 'en' : 'zh';
+const menu = await navigationLinks(lang);
+// The same links in the same order whatever the menu holds; a closed section has no page to link to.
+const links = (['collection', 'writing', 'journal'] as const).flatMap((section) => menu.filter(({ current }) => current === section));
 ---
 
 <EditorialPage
@@ -22,10 +26,10 @@ const other = lang === 'zh' ? 'en' : 'zh';
 	heading={{ title: t('notFound.title'), description: t('notFound.description'), variant: 'stack' }}
 >
 	<p class="links">
-		<a href={`${prefix}/`}>{t('volume.home')}</a><span aria-hidden="true">·</span>
-		<a href={`${prefix}/collection/`}>{t('section.collection')}</a><span aria-hidden="true">·</span>
-		<a href={`${prefix}/writing/`}>{t('nav.writing')}</a><span aria-hidden="true">·</span>
-		<a href={`${prefix}/journal/`}>{t('section.journal')}</a>
+		<a href={`${prefix}/`}>{t('volume.home')}</a>
+		{links.map(({ href, label }) => (
+			<><span aria-hidden="true">·</span><a href={href}>{label}</a></>
+		))}
 	</p>
 	<p lang={other}>{textsFor(other)('notFound.description')} <a href={`${languagePrefix(other)}/`}>{textsFor(other)('volume.home')}</a></p>
 </EditorialPage>

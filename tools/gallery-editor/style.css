@@ -704,6 +704,10 @@ button:focus-visible, select:focus-visible { border-color: var(--accent); box-sh
 .config-toggle input:checked + .config-toggle-track::after { transform: translateX(.96rem); }
 .config-toggle input:focus-visible + .config-toggle-track { box-shadow: 0 0 0 2px var(--focus-ring); }
 .config-toggle-state { color: #66665f; font-size: .65rem; }
+.config-navigation[aria-busy] { pointer-events: none; }
+.config-navigation .config-row-actions button:disabled { opacity: .35; cursor: default; }
+.config-navigation .config-field { grid-template-columns: minmax(9rem, 1fr) auto; }
+.config-navigation .config-field:focus-within .config-row-actions { visibility: visible; }
 .config-row-actions { display: flex; flex: 0 0 auto; gap: .2rem; visibility: hidden; }
 /* The destructive control only appears on the entry in hand, so a form at rest is a form. */
 .config-field:hover .config-row-actions, .config-field:focus-within .config-row-actions,

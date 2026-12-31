@@ -28,6 +28,7 @@ const minEditorWidth = 520;
 export class ContentWorkspace {
 	#workspace = find('content-workspace');
 	#type = 'writing';
+	#publishedSection = false;
 	// The file that is open, or `journal` for both bodies of a Journal entry.
 	#view = 'zh';
 	#bundle;
@@ -74,6 +75,7 @@ export class ContentWorkspace {
 	get view() { return this.#view; }
 
 	setVisible(visible, workspace) {
+		this.#publishedSection = false;
 		this.#opening.next();
 		this.#workspace.hidden = !visible;
 		for (const id of ['entry-panel', 'entry-resizer', 'content-actions']) find(id).hidden = !visible;
@@ -179,23 +181,33 @@ export class ContentWorkspace {
 		});
 	}
 
+	publicationFailed(message) { this.#say(message, true); }
+
+	setPublication(active) {
+		this.#publishedSection = active;
+		if (this.#bundle) this.#renderLinks();
+	}
+
 	#renderLinks() {
 		const index = this.#bundle.textOf('index');
 		const slug = writingSlug(this.#bundle.id, readScalar(index, 'urlSlug'));
 		const isJournal = this.#type === 'journal';
+		const active = this.#publishedSection;
 		const published = isJournal || readScalar(index, 'draft') !== 'true';
 		// /journal/ shows only the most recent entries, so a Journal entry is opened on its year's page,
 		// which always holds it: the year its `date` is written in.
 		const year = readScalar(index, 'date').match(/^\d{4}/)?.[0] ?? this.#bundle.id.split('/')[0];
 		// The Index and parallel Journal tabs are not one language, so they open the English site.
 		const language = this.#view === 'zh' ? 'zh' : 'en';
-		find('content-view').hidden = !published;
-		find('content-view').href = isJournal ? journalAddress(this.#bundle.id, year, language) : writingAddress(slug, language);
-		find('content-view-note').hidden = published;
-		find('content-view-note').textContent = published ? '' : text('content.isDraft');
+		find('content-view').hidden = !active || !published;
+		if (!active) find('content-view').removeAttribute('href');
+		else find('content-view').href = isJournal ? journalAddress(this.#bundle.id, year, language) : writingAddress(slug, language);
+		find('content-view-note').hidden = active === undefined || (active && published);
+		find('content-view-note').textContent = !active ? text('menu.off') : published ? '' : text('content.isDraft');
 		// A draft has no built page, so the preview route only exists while the dev server is running.
-		find('content-preview').hidden = published;
-		find('content-preview').href = writingPreviewAddress(encodeURIComponent(slug), this.#view === 'en' ? 'en' : 'zh');
+		find('content-preview').hidden = !active || published;
+		if (!active) find('content-preview').removeAttribute('href');
+		else find('content-preview').href = writingPreviewAddress(encodeURIComponent(slug), this.#view === 'en' ? 'en' : 'zh');
 	}
 
 	// The photo count belongs to the bundle, so it is rendered apart from the message beside it and is

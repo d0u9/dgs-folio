@@ -525,3 +525,27 @@ test('saves, deletes and uploads in the gallery it was asked to, whichever is op
 	for (const name of ['d.png', 'e.png']) assert.equal(await editor.read(`${directory}/${name}`), 'new');
 	await assert.rejects(editor.read(`${directory}/a.png`), { code: 'ENOENT' });
 });
+
+test('the singular project workspace follows the projects section', needsChrome, async (t) => {
+	const files = { 'content/site.config.jsonc': '{"navigation":["projects"]}' };
+	const { editor, evaluate } = await openGallery(t, { files, address: '/project/projects/road' });
+	const file = (await editor.get('/api/config?id=site')).body;
+	assert.equal((await editor.post('/api/config', { ...file, source: '{"navigation":[]}' })).status, 200);
+	await evaluate(allowHolding);
+	const states = await evaluate(async () => {
+		const view = find('#gallery-view');
+		const state = () => [view.hidden, view.getAttribute('href')];
+		const before = state();
+		const release = hold('/api/sections');
+		window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+		const pending = state();
+		await release();
+		return [before, pending, state()];
+	});
+	assert.deepEqual(states, [[false, '/projects/road/gallery/'], [true, null], [true, null]]);
+});
+
+test('a disabled Collection still opens in the editor without a public gallery link', needsChrome, async (t) => {
+	const { evaluate } = await openGallery(t, { files: { 'content/site.config.jsonc': '{"navigation":[]}' } });
+	assert.equal(await evaluate(() => document.querySelector('#gallery-view').hidden), true);
+});

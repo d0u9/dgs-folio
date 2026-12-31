@@ -1,7 +1,6 @@
 import type { ImageMetadata } from 'astro';
 import { parseJsonc } from './jsonc.mjs';
-import { getPhotoSlugs } from './collection';
-import { projectAddress, slugOf } from './page-address.mjs';
+import { getPhotoSlugs, projectAddress, slugOf } from './page-address.mjs';
 import type { PhotoDetails } from './photo-files.mjs';
 import type { Language } from './locale.mjs';
 

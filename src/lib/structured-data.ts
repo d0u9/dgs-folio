@@ -1,4 +1,5 @@
-import siteConfig, { visibleContacts } from './site-config';
+import { sectionAddress } from './page-address.mjs';
+import siteConfig, { navigation, visibleContacts } from './site-config';
 import { localeTag, textsFor, type Language } from './locale.mjs';
 
 /**
@@ -53,9 +54,9 @@ const personNode = (context: SchemaContext) => withoutEmpty({
 	'@type': 'Person',
 	'@id': personIdOf(context),
 	name: authorName,
-	url: `${context.origin}about/`,
+	url: navigation.includes('about') ? new URL(sectionAddress('about', 'en'), context.origin).href : context.origin,
 	jobTitle: textsFor(context.lang)('person.jobTitle'),
-	sameAs: publicProfiles.length > 0 ? publicProfiles : undefined,
+	sameAs: navigation.includes('about') && publicProfiles.length > 0 ? publicProfiles : undefined,
 });
 
 const websiteNode = (context: SchemaContext) => withoutEmpty({

@@ -4,9 +4,10 @@ import path from 'node:path';
 import { applyEdits, modify } from 'jsonc-parser';
 import { unlessMissing, versionOf } from '../../src/lib/file-store.mjs';
 import { findConfigFiles } from './editable-files.mjs';
+import { resolveNavigation, validNavigation } from '../../src/lib/navigation.mjs';
 import { EditorError } from './errors.mjs';
 import { readBody, sendJson } from './http.mjs';
-import { jsoncErrors, parseTyped } from './jsonc-source.mjs';
+import { editSectionList, jsoncErrors, parseTyped, readJsonc } from './jsonc-source.mjs';
 
 // Config files are hand-maintained and not uniformly indented, so a value the form inserts follows
 // whatever the file already uses rather than reformatting it.
@@ -24,15 +25,18 @@ const templateFiles = ['writing', 'journal'].flatMap((type) => ['index', 'zh', '
 export class ConfigRoutes {
 	#root;
 	#store;
+	#running;
 
-	constructor({ root, store }) {
+	constructor({ root, store, navigation }) {
 		this.#root = root;
 		this.#store = store;
+		this.#running = navigation;
 	}
 
 	/** Every endpoint of this concern, by method and path below the mount. */
 	routes() {
 		return [
+			['GET /api/sections', ({ response }) => this.#sections(response)],
 			['GET /api/configs', (exchange) => this.#sendConfigList(exchange)],
 			['GET /api/configs/broken', (exchange) => this.#sendBrokenConfigs(exchange)],
 			['GET /api/config', (exchange) => this.#openConfig(exchange)],
@@ -42,6 +46,12 @@ export class ConfigRoutes {
 			['GET /api/template', (exchange) => this.#openTemplate(exchange)],
 			['POST /api/template', (exchange) => this.#saveTemplate(exchange)],
 		];
+	}
+
+	async #sections(response) {
+		const config = await readJsonc(path.join(this.#root, 'content/site.config.jsonc'));
+		const saved = validNavigation(config?.navigation) ? resolveNavigation(config ?? {}) : undefined;
+		return sendJson(response, 200, saved?.preview(this.#running) ?? { visible: [], restart: false });
 	}
 
 	async #sendConfigList({ response }) {
@@ -75,7 +85,9 @@ export class ConfigRoutes {
 		// An empty path asks only for a reading of the text, which is how the form catches up
 		// after the file has been edited by hand.
 		if (payload.path.length === 0) return sendJson(response, 200, { source: payload.source, value: parseTyped(payload.source) ?? null });
-		const source = applyEdits(payload.source, modify(payload.source, payload.path, payload.value === undefined ? undefined : payload.value, {
+		const list = payload.path.length === 1 && payload.path[0] === 'navigation' && validNavigation(payload.value) && Array.isArray(payload.value);
+		const preserved = list ? editSectionList(payload.source, payload.path, payload.value) : undefined;
+		const source = preserved ?? applyEdits(payload.source, modify(payload.source, payload.path, payload.value === undefined ? undefined : payload.value, {
 			formattingOptions: indentationOf(payload.source),
 			isArrayInsertion: payload.insert === true,
 		}));
@@ -92,8 +104,12 @@ export class ConfigRoutes {
 			const line = payload.source.slice(0, errors[0].offset).split('\n').length;
 			throw new EditorError(400, 'config-error-line', `Not valid JSON near line ${line}`, { line });
 		}
+		const site = entry.kind === 'site' ? parseTyped(payload.source) : undefined;
+		if (entry.kind === 'site' && (!site || Array.isArray(site) || typeof site !== 'object' || !validNavigation(site.navigation))) {
+			throw new EditorError(400, 'invalid-navigation', 'Invalid navigation in site.config.jsonc');
+		}
 		const version = await this.#store.replaceFiles([{ path: entry.path, data: payload.source }], payload.version);
-		return sendJson(response, 200, { ok: true, path: entry.path, version });
+		return sendJson(response, 200, { ok: true, path: entry.path, version, restart: site ? resolveNavigation(site).preview(this.#running).restart : false });
 	}
 
 	async #sendTemplateList({ response }) {

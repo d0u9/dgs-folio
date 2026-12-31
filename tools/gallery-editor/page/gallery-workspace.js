@@ -63,6 +63,7 @@ export class GalleryWorkspace {
 	get isDirty() { return Boolean(this.#gallery?.isDirty); }
 
 	setVisible(visible) {
+		this.#publishedSection = false;
 		this.#opening.next();
 		for (const id of ['gallery-status', 'gallery-layout', 'gallery-actions']) find(id).hidden = !visible;
 	}
@@ -132,6 +133,22 @@ export class GalleryWorkspace {
 		return !missingImages.length || confirm(text('confirm-drop-missing', { names: missingImages.join('\n') }));
 	}
 
+	#publishedSection = false;
+
+	publicationFailed(message) { this.#say(message, true); }
+
+	setPublication(active) {
+		this.#publishedSection = active;
+		this.#renderLink(this.#gallery?.publicPath);
+	}
+
+	#renderLink(publicPath) {
+		const view = find('gallery-view');
+		view.hidden = !publicPath || !this.#publishedSection;
+		if (view.hidden) view.removeAttribute('href');
+		else view.href = publicPath;
+	}
+
 	async #open(id) {
 		const isLast = this.#opening.next();
 		await this.#whileSaving(text('loading'), async () => {
@@ -143,8 +160,7 @@ export class GalleryWorkspace {
 			this.#onOpen(id);
 			find('path').textContent = configPath;
 			this.#renderSource();
-			find('gallery-view').hidden = !publicPath;
-			if (publicPath) find('gallery-view').href = publicPath;
+			this.#renderLink(publicPath);
 			this.#drawer.close();
 			this.#restingMessage = missingImages.length ? text('missing-images', { names: missingImages.join('、') }) : '';
 			this.#say(this.#restingMessage);

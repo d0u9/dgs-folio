@@ -15,6 +15,7 @@ File: `content/site.config.jsonc`
   own. Leave a single element to show only one part. When omitted, the navigation shows `site.name`.
 - `site.description`: the default SEO description.
 - `site.timezone`: the time zone of content dates.
+- `navigation`: the sections to publish, in menu order. See [Choosing sections](#choosing-sections).
 - `journal.recentEntries`: how many entries the Journal front page shows.
 - `homepage.featuredCollection`: the public slug of the Collection shown on the home page. By
   default that is the bundle's directory name; if the Collection sets `urlSlug`, use the `urlSlug`.
@@ -44,6 +45,37 @@ configuration without showing it on the About page. The single-colour icons `ins
 `xiaohongshu` are supported; any other value shows a plain dot. The email address is rendered in
 pieces and no `mailto:` is generated, which only lowers the chance of simple crawlers collecting it.
 
+## Choosing sections
+
+In the Editor, open Settings, select the site configuration, and open the navigation group.
+Use the switches to publish sections and the arrows to move them. Enabling a section again
+puts it last. Save writes the list to the configuration file. Closing a section leaves the original
+content editable. After changing which sections have routes, restart the development server and
+return to the Editor. Reordering alone keeps the same routes. The Editor rechecks its public
+links when the tab regains focus.
+
+To make the same change by hand, set `navigation` in `content/site.config.jsonc`. For a site that leads with writing, followed by
+projects and an About page, use this top-level field:
+
+```json
+"navigation": ["writing", "projects", "about"]
+```
+
+Omitting the field publishes all five sections in this order: `projects`, `collection`, `writing`,
+`journal`, `about`. Use each name at most once. The projects share one position in the menu and
+keep their own order within it. An empty array leaves the home page with the site name and description.
+
+The home page leads with the featured Collection, and has the first visible project and the latest Journal
+entry beside it. The order of the list does not change that. When a section is closed or empty, the next of
+the three takes its place, and a site with none of them shows the sections it has. An explicitly named gallery must exist when Collection is on. Without a slug, the first gallery
+in the Collection index is used. When Collection is off, the setting is ignored.
+
+Restart the development server after editing the list. Rebuild and publish the new output to apply
+it in both languages. Omitted sections have no generated pages, sitemap entries or related entries
+on project pages. Shared tags draw only from enabled sections and disappear when both Writing and
+Journal are off. Source files stay in the site's content directory. Check links you wrote by hand
+in the remaining pages before publishing.
+
 ## Share previews and indexing
 
 Every page automatically gets a canonical link, an English/Chinese `hreflang` pair, and Open Graph
@@ -51,7 +83,7 @@ and Twitter card tags. They all come from `src/components/SiteMeta.astro`. Book 
 own `<html>` and share the same component, so the two cannot drift apart.
 
 The share preview image is a photograph from the page itself. Writing uses its cover, or the first
-photograph for a photoessay without one. Collection and the home page use their own covers, project
+photograph for a photoessay without one. The home page uses its lead photograph when present. Collection uses its cover, project
 pages and galleries use the project cover, and a book uses the first photograph in it. Lists, tag
 pages and About have no single representative photograph, so they carry no preview image.
 

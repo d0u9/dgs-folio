@@ -55,8 +55,8 @@ const prepare = async () => {
 };
 
 /** The page at `address`, with the bundles above and `extra` files. */
-export const openContent = async (t, address, extra = {}) => {
-	const editor = await startEditor(t, { extra: { ...files, ...extra } });
+export const openContent = async (t, address, extra = {}, navigation) => {
+	const editor = await startEditor(t, { extra: { ...files, ...extra }, navigation });
 	const evaluate = await openPage(t, `${editor.origin}${address}`);
 	await evaluate(prepare);
 	return { editor, evaluate };

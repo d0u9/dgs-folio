@@ -1,11 +1,12 @@
 // The page around the workspaces: which one is shown, its address, and the keys they share.
-import { readAddress, writeAddress } from './address.js';
+import { readAddress, sectionOf, writeAddress } from './address.js';
 import { showBrokenConfigs } from './broken-configs.js';
 import { ConfigWorkspace } from './config-workspace.js';
 import { ContentWorkspace } from './content-workspace.js';
 import { GalleryWorkspace } from './gallery-workspace.js';
 import { PublishWorkspace } from './publish-workspace.js';
-import { text } from './server.js';
+import { request, text } from './server.js';
+import { Latest } from './latest.js';
 import { TemplateWorkspace } from './template-workspace.js';
 
 export class Shell {
@@ -27,6 +28,8 @@ export class Shell {
 			if (this.#hasUnsaved() && !confirm(text('confirmLeave'))) return;
 			await this.#show(button.dataset.workspace);
 		}));
+		window.addEventListener('focus', () => this.#refreshPublication());
+		window.addEventListener('pageshow', (event) => { if (event.persisted) this.#refreshPublication(); });
 		window.addEventListener('beforeunload', (event) => { if (this.#hasUnsaved()) event.preventDefault(); });
 	}
 
@@ -49,6 +52,24 @@ export class Shell {
 		writeAddress({ workspace: this.#name, id, view }, { replace: this.#replacesAddress });
 	}
 
+	#publication = new Latest();
+
+	// Keep unsaved text in place while another editor or server changes the links.
+	async #refreshPublication() {
+		const current = this.#publication.next();
+		const workspace = this.#workspaces[this.#name];
+		if (!workspace.setPublication) return;
+		workspace.setPublication(undefined);
+		try {
+			const { visible } = await request('/api/sections');
+			if (current()) workspace.setPublication(visible.includes(sectionOf(this.#name)));
+		} catch (error) {
+			if (!current()) return;
+			workspace.setPublication(false);
+			workspace.publicationFailed(error.message);
+		}
+	}
+
 	async #show(name, { entryId, view, replace = false } = {}) {
 		const shown = this.#workspaces[name];
 		this.#name = name;
@@ -57,7 +78,7 @@ export class Shell {
 		await this.#withAddress(replace, async () => {
 			// Only these two hold entries, and write the address of the one they open.
 			if (shown !== this.#galleries && shown !== this.#content) this.#writeAddress('');
-			await shown.load(name, entryId, view);
+			await Promise.all([shown.load(name, entryId, view), this.#refreshPublication()]);
 		});
 	}
 

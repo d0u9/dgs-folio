@@ -3,6 +3,9 @@
 // (`journal/2026/260822-0131`), so the view is read off the end.
 import { base } from './server.js';
 
+// A project workspace edits one project, while the navigation switch owns the whole group.
+export const sectionOf = (workspace) => workspace === 'project' ? 'projects' : workspace;
+
 const viewSegments = { zh: 'zh', en: 'en', journal: 'both', index: 'settings' };
 const viewOf = Object.fromEntries(Object.entries(viewSegments).map(([view, segment]) => [segment, view]));
 

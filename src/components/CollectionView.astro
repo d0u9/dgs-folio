@@ -2,7 +2,8 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import PhotoCaption from './PhotoCaption.astro';
 import Photo from './Photo.astro';
-import { collectionHref, getCollectionGallery, getCollectionTranslation, getPhotoSlug } from '../lib/collection';
+import { getPhotoSlug } from '../lib/page-address.mjs';
+import { collectionHref, getCollectionGallery, getCollectionTranslation } from '../lib/collection';
 import PhotoWarmup from './PhotoWarmup.astro';
 import GalleryToolbar from './GalleryToolbar.astro';
 import PhotoCounter from './PhotoCounter.astro';

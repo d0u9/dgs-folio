@@ -10,14 +10,15 @@ import type { ImageMetadata } from 'astro';
 import SiteMeta from '../components/SiteMeta.astro';
 import siteConfig from '../lib/site-config';
 import type { PageSchema } from '../lib/structured-data';
-import { navigationProjects, projectHref } from '../lib/projects';
+import type { Section } from '../lib/navigation.mjs';
+import { navigationLinks } from '../lib/navigation-links';
 import { type Language, languagePaths, languagePrefix, textsFor } from '../lib/locale.mjs';
 import manropeLatin from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 
 interface Props {
 	title?: string;
 	description?: string;
-	current?: 'project' | 'collection' | 'writing' | 'journal' | 'about';
+	current?: Section;
 	lang: Language;
 	noindex?: boolean;
 	/** Photograph to show when the page is shared. Without it there is no preview image. */
@@ -29,6 +30,7 @@ interface Props {
 const { title = siteConfig.site.name, description = siteConfig.site.description, current, lang, noindex = false, image, schema } = Astro.props;
 const isChinese = lang === 'zh';
 const t = textsFor(lang);
+const links = await navigationLinks(lang);
 const pageTitle = title === siteConfig.site.name ? title : `${title} — ${siteConfig.site.name}`;
 const prefix = languagePrefix(lang);
 // The wordmark is split so the two halves can be styled apart. A one-word name keeps its
@@ -52,26 +54,24 @@ const [namePrimary, nameSecondary = ''] = siteConfig.site.wordmark ?? [siteConfi
 					{nameSecondary && <span class="site-name-secondary">{nameSecondary}</span>}
 				</a>
 				{/* Only this wrapper collapses on narrow screens; the logo above stays outside it. */}
-				<div class="nav-links" id="site-menu" data-site-menu>
-					{navigationProjects.map((project) => (
-					<a class="project-nav-link" href={projectHref(project, lang)} aria-current={current === 'project' ? 'page' : undefined}>
-						<span class="project-nav-label">{t('section.project')}</span>
-						<span>{project.navLabel[lang]}</span>
-					</a>
-					))}
-					<a href={`${prefix}/collection/`} aria-current={current === 'collection' ? 'page' : undefined}>{t('section.collection')}</a>
-					<a href={`${prefix}/writing/`} aria-current={current === 'writing' ? 'page' : undefined}>{t('nav.writing')}</a>
-					<a href={`${prefix}/journal/`} aria-current={current === 'journal' ? 'page' : undefined}>{t('section.journal')}</a>
-					<a href={`${prefix}/about/`} aria-current={current === 'about' ? 'page' : undefined}>{t('nav.about')}</a>
-				</div>
+				{links.length > 0 && (
+					<div class="nav-links" id="site-menu" data-site-menu>
+						{links.map(({ current: section, href, label, prefix: category }) => (
+							<a class:list={{ 'project-nav-link': Boolean(category) }} href={href} aria-current={current === section ? 'page' : undefined}>
+								{category && <span class="project-nav-label">{category}</span>}
+								<span>{label}</span>
+							</a>
+						))}
+					</div>
+				)}
 			</nav>
 			<div class="header-right">
 				<LanguageSwitch lang={lang} paths={languagePaths(Astro.url.pathname)} />
 				{/* display:none outside the collapse breakpoint, so this has no effect on desktop. */}
-				<button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-menu" data-nav-toggle>
+				{links.length > 0 && <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-menu" data-nav-toggle>
 					<svg class="nav-toggle-icon" viewBox="0 0 22 16" aria-hidden="true"><path d="M0 1h22M0 8h22M0 15h22" stroke="currentColor" stroke-width="1.4" /></svg>
 					<span class="visually-hidden">{t('nav.menu')}</span>
-				</button>
+				</button>}
 			</div>
 		</header>
 		<main><slot /></main>

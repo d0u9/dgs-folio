@@ -3,14 +3,13 @@ import { textsFor } from '../../../lib/locale.mjs';
 import EditorialPage from '../../../layouts/EditorialPage.astro';
 import JournalStream from '../../../components/JournalStream.astro';
 import siteConfig, { sectionDescription } from '../../../lib/site-config';
-import { getCollection } from 'astro:content';
-import { getJournalYears, sortJournalEntries } from '../../../lib/journal';
+import { getJournalYears, recentJournal } from '../../../lib/journal';
 import { journalYearAddress } from '../../../lib/page-address.mjs';
 import { inBothLanguages } from '../../../lib/language-routes.mjs';
 
 export const getStaticPaths = inBothLanguages();
 
-const entries = (await getCollection('journal')).sort(sortJournalEntries);
+const entries = await recentJournal();
 const RECENT_LIMIT = siteConfig.journal.recentEntries;
 const recentEntries = entries.slice(0, RECENT_LIMIT);
 const years = getJournalYears(entries);

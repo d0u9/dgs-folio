@@ -1,4 +1,5 @@
 ---
+import { tagSections } from '../lib/tags';
 import { tagIndexHref } from '../lib/tags';
 import { type Language, textsFor } from '../lib/locale.mjs';
 import SectionHeading from './SectionHeading.astro';
@@ -24,11 +25,11 @@ const total = writingEntries.length + journalEntries.length;
 	description={t('tag.description', { tag })}
 	lang={lang}
 	navigation={{ label: t('nav.tags'), links: [{ href: tagIndexHref('all', lang), label: t('back.allTags') }] }}
-	heading={{ title: `#${tag}`, variant: 'tag', description: t('tag.summary', {
+	heading={{ title: `#${tag}`, variant: 'tag', description: tagSections('all').summary === 'all' ? t('tag.summary', {
 		items: t('count.items', { count: total }),
 		writings: t('count.writings', { count: writingEntries.length }),
 		journal: t('count.journalEntries', { count: journalEntries.length }),
-	}) }}
+	}) : t('count.items', { count: total }) }}
 	listing
 >
 

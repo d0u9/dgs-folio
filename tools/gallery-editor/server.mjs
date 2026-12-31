@@ -19,19 +19,19 @@ const logLevel = process.env.EDITOR_LOG_LEVEL || 'info';
 const uiDirectory = path.dirname(fileURLToPath(import.meta.url));
 const framework = path.resolve(uiDirectory, '../..');
 const text = textsFrom(JSON.parse(await readFile(path.join(uiDirectory, 'locales/zh.json'), 'utf8')), { tag: 'zh-CN', name: 'locales/zh.json' });
-const uiAssets = { 'index.html': 'text/html', 'app.js': 'text/javascript', 'diff.js': 'text/javascript', 'log.mjs': 'text/javascript', 'lib/frontmatter.mjs': 'text/javascript', 'lib/language-path.mjs': 'text/javascript', 'lib/page-address.mjs': 'text/javascript', 'lib/provenance.mjs': 'text/javascript', 'lib/published-tags.mjs': 'text/javascript', 'lib/texts.mjs': 'text/javascript', 'lib/writing-slug.mjs': 'text/javascript', 'lib/zoned-time.mjs': 'text/javascript', 'page/address.js': 'text/javascript', 'page/broken-configs.js': 'text/javascript', 'page/bundle-form.js': 'text/javascript', 'page/bundle.js': 'text/javascript', 'page/change-list.js': 'text/javascript', 'page/config-form.js': 'text/javascript', 'page/config-names.js': 'text/javascript', 'page/config-workspace.js': 'text/javascript', 'page/content-workspace.js': 'text/javascript', 'page/date-parts.js': 'text/javascript', 'page/diff-view.js': 'text/javascript', 'page/draft.js': 'text/javascript', 'page/elements.js': 'text/javascript', 'page/entry-list.js': 'text/javascript', 'page/file-list.js': 'text/javascript', 'page/form-field.js': 'text/javascript', 'page/frontmatter-edit.js': 'text/javascript', 'page/gallery-columns.js': 'text/javascript', 'page/gallery-list.js': 'text/javascript', 'page/gallery-workspace.js': 'text/javascript', 'page/gallery.js': 'text/javascript', 'page/history.js': 'text/javascript', 'page/image-panel.js': 'text/javascript', 'page/latest.js': 'text/javascript', 'page/line-numbers.js': 'text/javascript', 'page/log.js': 'text/javascript', 'page/markdown-editors.js': 'text/javascript', 'page/panels.js': 'text/javascript', 'page/photo-drawer.js': 'text/javascript', 'page/photo-size.js': 'text/javascript', 'page/publish-workspace.js': 'text/javascript', 'page/replace-on-focus.js': 'text/javascript', 'page/resizer.js': 'text/javascript', 'page/server.js': 'text/javascript', 'page/shell.js': 'text/javascript', 'page/side-panel.js': 'text/javascript', 'page/tag-editor.js': 'text/javascript', 'page/template-workspace.js': 'text/javascript', 'page/upload.js': 'text/javascript', 'page/wechat-dialog.js': 'text/javascript', 'page/wechat-preview.js': 'text/javascript', 'style.css': 'text/css', 'locales/zh.json': 'application/json', 'editor-icon.svg': 'image/svg+xml' };
+const uiAssets = { 'index.html': 'text/html', 'app.js': 'text/javascript', 'diff.js': 'text/javascript', 'log.mjs': 'text/javascript', 'lib/frontmatter.mjs': 'text/javascript', 'lib/language-path.mjs': 'text/javascript', 'lib/navigation.mjs': 'text/javascript', 'lib/page-address.mjs': 'text/javascript', 'lib/provenance.mjs': 'text/javascript', 'lib/published-tags.mjs': 'text/javascript', 'lib/texts.mjs': 'text/javascript', 'lib/writing-slug.mjs': 'text/javascript', 'lib/zoned-time.mjs': 'text/javascript', 'page/address.js': 'text/javascript', 'page/broken-configs.js': 'text/javascript', 'page/bundle-form.js': 'text/javascript', 'page/bundle.js': 'text/javascript', 'page/change-list.js': 'text/javascript', 'page/config-form.js': 'text/javascript', 'page/config-names.js': 'text/javascript', 'page/config-workspace.js': 'text/javascript', 'page/content-workspace.js': 'text/javascript', 'page/date-parts.js': 'text/javascript', 'page/diff-view.js': 'text/javascript', 'page/draft.js': 'text/javascript', 'page/elements.js': 'text/javascript', 'page/entry-list.js': 'text/javascript', 'page/file-list.js': 'text/javascript', 'page/form-field.js': 'text/javascript', 'page/frontmatter-edit.js': 'text/javascript', 'page/gallery-columns.js': 'text/javascript', 'page/gallery-list.js': 'text/javascript', 'page/gallery-workspace.js': 'text/javascript', 'page/gallery.js': 'text/javascript', 'page/history.js': 'text/javascript', 'page/image-panel.js': 'text/javascript', 'page/latest.js': 'text/javascript', 'page/line-numbers.js': 'text/javascript', 'page/log.js': 'text/javascript', 'page/markdown-editors.js': 'text/javascript', 'page/panels.js': 'text/javascript', 'page/photo-drawer.js': 'text/javascript', 'page/photo-size.js': 'text/javascript', 'page/publish-workspace.js': 'text/javascript', 'page/replace-on-focus.js': 'text/javascript', 'page/resizer.js': 'text/javascript', 'page/server.js': 'text/javascript', 'page/shell.js': 'text/javascript', 'page/side-panel.js': 'text/javascript', 'page/tag-editor.js': 'text/javascript', 'page/template-workspace.js': 'text/javascript', 'page/upload.js': 'text/javascript', 'page/wechat-dialog.js': 'text/javascript', 'page/wechat-preview.js': 'text/javascript', 'style.css': 'text/css', 'locales/zh.json': 'application/json', 'editor-icon.svg': 'image/svg+xml' };
 // `lib/` holds rules the website owns and the page needs too; they are served from src/lib/.
 const uiAssetPath = (asset) => (asset.startsWith('lib/') ? path.join(framework, 'src', asset) : path.join(uiDirectory, asset));
 // Each workspace has its own URL so a reload returns to it. They all serve the same page.
 const workspaceRoutes = new Set(['collection', 'project', 'writing', 'journal', 'template', 'config', 'publish']);
 
 /** Every endpoint, by method and path below the mount. */
-const createRoutes = (root) => {
+const createRoutes = (root, navigation) => {
 	const store = new FileStore(root, ['content', 'templates']);
 	return new Map([
 		new GitRoutes({ root, store, runner: createGit(root) }),
 		new ContentRoutes({ root, store }),
-		new ConfigRoutes({ root, store }),
+		new ConfigRoutes({ root, store, navigation }),
 		new GalleryRoutes({ root, store }),
 		new WechatRoutes({ root }),
 	].flatMap((concern) => concern.routes()));
@@ -39,7 +39,8 @@ const createRoutes = (root) => {
 
 const escapeHtml = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const sendAsset = async (response, asset, { mount, root }) => {
-	const values = asset === 'index.html' ? { logLevel, siteName: (await readJsonc(path.join(root, 'content/site.config.jsonc')))?.site?.name ?? '' } : {};
+	const config = asset === 'index.html' ? await readJsonc(path.join(root, 'content/site.config.jsonc')) : undefined;
+	const values = { logLevel, siteName: escapeHtml(config?.site?.name ?? '') };
 	// Entry URLs sit below the mount, so the page needs an explicit base for `app.js`,
 	// `style.css`, and the API paths the script derives from it.
 	const body = asset === 'index.html'
@@ -57,10 +58,10 @@ const sendAsset = async (response, asset, { mount, root }) => {
  * for the site in the directory `root`.
  * Requests outside `base` are passed to `next()`, so the Astro dev server keeps its own routes.
  */
-export const createEditorMiddleware = ({ base = '/', root }) => {
+export const createEditorMiddleware = ({ base = '/', root, navigation }) => {
 	const mount = base.endsWith('/') ? base : `${base}/`;
 	const log = createLog({ level: logLevel, write: toStandardError });
-	const routes = createRoutes(root);
+	const routes = createRoutes(root, navigation);
 	return async (request, response, next = () => sendJson(response, 404, { error: 'Not found' })) => {
 		try {
 			const url = new URL(request.url, 'http://127.0.0.1');

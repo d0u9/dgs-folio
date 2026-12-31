@@ -1,7 +1,7 @@
 import type { CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
 import { bundleDirectory } from './bundle-directory';
-import { collectionAddress, slugOf } from './page-address.mjs';
+import { collectionAddress, getPhotoSlugs, slugOf } from './page-address.mjs';
 import { type CollectionPhoto, imagesIn, readCollectionGallery } from './photo-files.mjs';
 import type { Language } from './locale.mjs';
 
@@ -10,6 +10,16 @@ import type { Language } from './locale.mjs';
 export const getCollectionSlug = (entry: CollectionEntry<'collection'>) =>
 	slugOf(entry.data.urlSlug, bundleDirectory(entry));
 
+export function getFeaturedCollection(entries: CollectionEntry<'collection'>[], slug?: string) {
+	if (slug === undefined) return entries.toSorted(compareCollections)[0];
+	const entry = entries.find((item) => getCollectionSlug(item) === slug);
+	if (!entry) throw new Error(`Featured Collection not found: ${slug}. Check homepage.featuredCollection in content/site.config.jsonc.`);
+	return entry;
+}
+
+export const compareCollections = (a: CollectionEntry<'collection'>, b: CollectionEntry<'collection'>) =>
+	a.data.title.localeCompare(b.data.title, 'en') || getCollectionSlug(a).localeCompare(getCollectionSlug(b), 'en');
+
 export const collectionHref = (entry: CollectionEntry<'collection'>, lang: Language) =>
 	collectionAddress(getCollectionSlug(entry), lang);
 
@@ -17,19 +27,6 @@ export const collectionHref = (entry: CollectionEntry<'collection'>, lang: Langu
 export const getCollectionTranslation = ({ data }: CollectionEntry<'collection'>, lang: Language) => (lang === 'zh'
 	? { title: data.zhTitle, description: data.zhDescription }
 	: { title: data.title, description: data.description });
-
-// A photograph's URL comes from its filename, not its position, so reordering a gallery cannot
-// silently point a shared link at a different photograph.
-export const getPhotoSlug = (filename: string) =>
-	filename.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-
-/** The slugs of a gallery's photographs. `owner` names the gallery when two of them share one address. */
-export const getPhotoSlugs = (filenames: string[], owner: string) => {
-	const slugs = filenames.map(getPhotoSlug);
-	const duplicate = slugs.find((slug, index) => slugs.indexOf(slug) !== index);
-	if (duplicate) throw new Error(`Two photographs in ${owner} resolve to /${duplicate}/. Rename one of the files.`);
-	return slugs;
-};
 
 // Two bundles resolving to one URL would silently drop a page, so fail the build instead.
 export const getCollectionRoutes = (entries: CollectionEntry<'collection'>[]) => {

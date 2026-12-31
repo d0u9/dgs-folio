@@ -1,3 +1,4 @@
+import { translations, images } from './writing-files';
 import type { ImageMetadata } from 'astro';
 import { type CollectionEntry, getCollection } from 'astro:content';
 import { bundleDirectory } from './bundle-directory';
@@ -25,13 +26,6 @@ type WritingTranslationModule = {
 		provenance?: string;
 	};
 };
-
-const translationModules = import.meta.glob<WritingTranslationModule>('/content/writing/**/{en,zh}.md', { eager: true });
-
-const galleryImageModules = import.meta.glob('/content/writing/**/images/*.{AVIF,avif,JPEG,jpeg,JPG,jpg,PNG,png,WEBP,webp}', {
-	eager: true,
-	import: 'default',
-}) as Record<string, ImageMetadata>;
 
 export const getWritingSlug = (writing: CollectionEntry<'writing'>) =>
 	writingSlug(bundleDirectory(writing), writing.data.urlSlug);
@@ -83,13 +77,13 @@ export const getWritingTranslation = (writing: CollectionEntry<'writing'>, lang:
 	const bundleId = bundleDirectory(writing);
 	return resolveTranslation({
 		file: `${bundleId}/${lang}.md`,
-		module: translationModules[`/content/writing/${bundleId}/${lang}.md`],
+		module: translations[`/content/writing/${bundleId}/${lang}.md`] as WritingTranslationModule | undefined,
 		shared: writing.data,
-		findImage: (path: string) => galleryImageModules[`/content/writing/${bundleId}/${path}`],
+		findImage: (path: string) => images[`/content/writing/${bundleId}/${path}`],
 	});
 };
 
-const bundleImages = (writing: CollectionEntry<'writing'>) => imagesIn(galleryImageModules, `/content/writing/${bundleDirectory(writing)}/images/`);
+const bundleImages = (writing: CollectionEntry<'writing'>) => imagesIn(images, `/content/writing/${bundleDirectory(writing)}/images/`);
 const isCoverFile = ({ filename }: { filename: string }) => /^cover(?:\.[^.]+)?$/i.test(filename);
 
 // Gallery for the photoessay layout: an optional cover image first, then the remaining images sorted by filename.
@@ -114,3 +108,5 @@ export const getWritingCover = (
 	if (writing.data.cover) return writing.data.cover;
 	return bundleImages(writing).find(isCoverFile)?.image;
 };
+
+export const listedWriting = async () => (await getCollection('writing', isListed)).sort(sortWriting);

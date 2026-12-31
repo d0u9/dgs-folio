@@ -3,8 +3,7 @@ import ContactItem from '../../../components/ContactItem.astro';
 import PageHeading from '../../../components/PageHeading.astro';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 import siteConfig, { visibleContacts } from '../../../lib/site-config';
-import englishContent from '/content/about/about.en.json';
-import chineseContent from '/content/about/about.zh.json';
+import { aboutContent } from '../../../lib/sections/about';
 import { textsFor } from '../../../lib/locale.mjs';
 import { inBothLanguages } from '../../../lib/language-routes.mjs';
 
@@ -12,7 +11,7 @@ export const getStaticPaths = inBothLanguages();
 const { lang } = Astro.props;
 const isChinese = lang === 'zh';
 const t = textsFor(lang);
-const content = isChinese ? chineseContent : englishContent;
+const content = await aboutContent(lang);
 const emailParts = siteConfig.contact.email.split('@');
 const hasEmail = emailParts.length === 2 && emailParts.every(Boolean);
 ---

@@ -1,7 +1,8 @@
 ---
-import { type Language, languagePrefix, textsFor } from '../lib/locale.mjs';
+import { type Language, textsFor } from '../lib/locale.mjs';
+import { sectionAddress } from '../lib/page-address.mjs';
 import EditorialPage from '../layouts/EditorialPage.astro';
-import { getTagSummaries, tagHref, type TagScope, type TagSummary } from '../lib/tags';
+import { tagSections, getTagSummaries, tagHref, type TagScope, type TagSummary } from '../lib/tags';
 
 interface Props {
 	lang: Language;
@@ -10,17 +11,17 @@ interface Props {
 
 const { lang, scope = 'all' } = Astro.props;
 const { tags, itemCount } = await getTagSummaries(scope, lang);
-const prefix = languagePrefix(lang);
 const t = textsFor(lang);
 // What the page lists, in the texts of each scope.
+const { summary: summaryScope, sections } = tagSections(scope);
 const { title, description, items } = {
 	all: { title: 'tags.all', description: 'tags.browseAll', items: 'count.items' },
 	writing: { title: 'tags.writing', description: 'tags.browseWriting', items: 'count.writings' },
 	journal: { title: 'tags.journal', description: 'tags.browseJournal', items: 'count.journalEntries' },
-}[scope];
+}[summaryScope];
 const countsOf = ({ writings, journal }: TagSummary) => [
-	...(scope !== 'journal' ? [t('count.writings', { count: writings })] : []),
-	...(scope !== 'writing' ? [t('count.journalEntries', { count: journal })] : []),
+	...(sections.includes('writing') ? [t('count.writings', { count: writings })] : []),
+	...(sections.includes('journal') ? [t('count.journalEntries', { count: journal })] : []),
 ].join(' · ');
 ---
 
@@ -30,8 +31,8 @@ const countsOf = ({ writings, journal }: TagSummary) => [
 	current={scope === 'all' ? undefined : scope}
 	lang={lang}
 	navigation={{ label: t('nav.tags'), links: [
-		...(scope !== 'journal' ? [{ href: `${prefix}/writing/`, label: t('back.allWritings') }] : []),
-		...(scope !== 'writing' ? [{ href: `${prefix}/journal/`, label: t('back.journal') }] : []),
+		...(sections.includes('writing') ? [{ href: sectionAddress('writing', lang), label: t('back.allWritings') }] : []),
+		...(sections.includes('journal') ? [{ href: sectionAddress('journal', lang), label: t('back.journal') }] : []),
 	] }}
 	heading={{ title: t(title), variant: 'tag-index', description: t('tags.summary', { tags: t('count.tags', { count: tags.length }), items: t(items, { count: itemCount }) }) }}
 	listing

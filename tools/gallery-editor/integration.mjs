@@ -7,14 +7,14 @@ import { createEditorMiddleware } from './server.mjs';
  * `astro:server:setup` only runs for `astro dev`, and the editor lives outside `src/pages/`,
  * so neither the UI nor its write API can reach a production build.
  */
-export default function contentEditor({ base = '/editor' } = {}) {
+export default function contentEditor({ base = '/editor', navigation } = {}) {
 	let root;
 	return {
 		name: 'content-editor',
 		hooks: {
 			'astro:config:done': ({ config }) => { root = fileURLToPath(config.root); },
 			'astro:server:setup': ({ server, logger }) => {
-				server.middlewares.use(createEditorMiddleware({ base, root }));
+				server.middlewares.use(createEditorMiddleware({ base, root, navigation }));
 				logger.info(`Content editor mounted at ${base}/`);
 			},
 		},
