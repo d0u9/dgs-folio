@@ -58,6 +58,7 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | size a photograph, or name its `srcset` and `sizes` | `src/lib/images.ts` | `getImage` or `Math.min(image.width, ...)` at a call site |
 | warm the photographs a reader opens next | `src/components/PhotoWarmup.astro` | `<link rel="prefetch">` |
 | move through photographs by key or touch | `src/lib/gallery-navigation.mjs` `bindGalleryLinks` for photographs with pages of their own, `bindGalleryNavigation` within one page | listeners in a component |
+| keep a page out of search engines and the sitemap | `src/components/SiteMeta.astro`, with noindex on the page | a list of addresses in the sitemap filter |
 | describe a page to search engines | `src/lib/structured-data.ts` `buildStructuredData` | JSON-LD in a page |
 
 ## Interface

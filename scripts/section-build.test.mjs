@@ -92,13 +92,17 @@ const homePages = {
 	blog: { lead: /<a class="entry-link"[^>]* href="\/writing\/toc-longform-test\/"/, entries: ['/projects/mock-project/', '/collection/encounters/', '/journal/2026/#2026/260831-0830', '/about/'] },
 };
 
-/** The sitemap names pages for search engines, so none of them may ask to be ignored. */
-async function assertSitemapIsIndexable(dist) {
-	const addresses = [...(await readFile(join(dist, 'sitemap-0.xml'), 'utf8')).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => decodeURIComponent(new URL(url).pathname));
-	assert.ok(addresses.length > 0);
-	for (const address of addresses) {
-		assert.doesNotMatch(await readFile(join(dist, address, 'index.html'), 'utf8'), /<meta name="robots" content="noindex/, address);
-	}
+const unindexed = ['404.html', 'writing/archive/index.html', 'writing/style-guide/index.html', 'zh/404/index.html', 'zh/writing/archive/index.html', 'zh/writing/style-guide/index.html'];
+
+/** Search engines are kept from these pages alone, and the sitemap names every other one. */
+async function assertSitemapFollowsPages(dist) {
+	const pages = (await readdir(dist, { recursive: true })).filter((name) => name.endsWith('.html') && !name.startsWith('demos/'));
+	const sources = await Promise.all(pages.map((name) => readFile(join(dist, name), 'utf8')));
+	const kept = pages.filter((name, index) => sources[index].includes('<meta name="robots" content="noindex, nofollow">'));
+	assert.deepEqual(kept.sort(), unindexed);
+	const sitemap = [...(await readFile(join(dist, 'sitemap-0.xml'), 'utf8')).matchAll(/<loc>([^<]+)<\/loc>/g)]
+		.map(([, url]) => `${decodeURIComponent(new URL(url).pathname)}index.html`.slice(1));
+	assert.deepEqual(sitemap.sort(), pages.filter((name) => !kept.includes(name)).sort());
 }
 
 test('every home page a site can choose shows its own content', async (t) => {
@@ -111,7 +115,7 @@ test('every home page a site can choose shows its own content', async (t) => {
 		assert.match(main, lead, layout);
 		const others = main.slice(main.lastIndexOf('<ul'));
 		assert.deepEqual([...others.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href), entries, layout);
-		await assertSitemapIsIndexable(join(root, 'dist'));
+		await assertSitemapFollowsPages(join(root, 'dist'));
 	}
 });
 

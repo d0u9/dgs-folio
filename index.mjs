@@ -3,6 +3,7 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { unified } from '@astrojs/markdown-remark';
 import remarkDirective from 'remark-directive';
+import { isIndexed } from './src/lib/indexing.mjs';
 import { publishes } from './src/lib/section-routes.mjs';
 import journalExcerpt from './src/lib/journal-excerpt.mjs';
 import { buildConfig } from './src/lib/build-config.mjs';
@@ -35,6 +36,26 @@ const pagesOfTheFramework = (navigation) => ({
 	},
 });
 
+/** The sitemap, without the pages that keep search engines out. */
+const sitemapOfPages = () => {
+	let dist;
+	const { name, hooks } = sitemap({
+		i18n: { defaultLocale: 'en', locales: { en: 'en', zh: 'zh-CN' } },
+		filter: (page) => isIndexed(dist, page),
+	});
+	return {
+		name,
+		hooks: {
+			...hooks,
+			// Every page is written by now, and only here Astro says where.
+			'astro:build:done': (build) => {
+				dist = build.dir;
+				return hooks['astro:build:done'](build);
+			},
+		},
+	};
+};
+
 /** The Astro configuration of the site in the current directory. */
 const framework = ({ site, navigation, source }) => ({
 	site,
@@ -56,11 +77,7 @@ const framework = ({ site, navigation, source }) => ({
 	// spend more than the click saves. Intent to open shows up as the pointer arriving.
 	prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
 	// contentEditor is dev-only; `astro:server:setup` never runs during a build.
-	integrations: [pagesOfTheFramework(navigation), contentEditor({ navigation }), sitemap({
-		i18n: { defaultLocale: 'en', locales: { en: 'en', zh: 'zh-CN' } },
-		// These pages are deliberately noindex; listing them here would contradict that.
-		filter: (page) => !/\/writing\/(?:archive|style-guide)\/?$/.test(new URL(page).pathname),
-	})],
+	integrations: [pagesOfTheFramework(navigation), contentEditor({ navigation }), sitemapOfPages()],
 	markdown: {
 		// remarkPhotoessayBody runs while `:::imgcap` is still a directive node, so it has to come
 		// after remarkDirective and before remarkWritingBlocks rewrites the blocks into elements.
