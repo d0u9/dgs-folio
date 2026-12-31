@@ -193,13 +193,33 @@ export default config;
 	assert.ok(!home.includes('/about/'));
 });
 
-test('the not-found page keeps its links whatever the menu holds', async (t) => {
-	const root = await fixture(t);
-	await build(root, 'about', { navigation: ['about', 'journal', 'writing', 'projects'] });
-	for (const [file, prefix] of [['404.html', ''], ['zh/404/index.html', '/zh']]) {
-		const page = await readFile(join(root, 'dist', file), 'utf8');
-		const links = page.match(/<p class="links"[^>]*>([\s\S]*?)<\/p>/)[1];
-		assert.deepEqual([...links.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), ['/', '/writing/', '/journal/'].map((href) => prefix + href), file);
+test('the photography home page keeps its order when one of its sections is closed', async (t) => {
+	const pages = { collection: '/collection/encounters/', projects: '/projects/mock-project/', journal: '/journal/2026/#2026/260831-0830' };
+	for (const closed of Object.keys(pages)) {
+		const root = await fixture(t);
+		await build(root, 'about', { navigation: ['about', 'journal', 'writing', 'projects', 'collection'].filter((section) => section !== closed) });
+		const [lead, ...others] = Object.keys(pages).filter((section) => section !== closed).map((section) => pages[section]);
+		for (const prefix of ['', '/zh']) {
+			const home = await readFile(join(root, 'dist', prefix, 'index.html'), 'utf8');
+			const main = home.slice(home.indexOf('<main'), home.indexOf('</main>'));
+			const links = [...main.matchAll(/<a class="(stage|entry)\b[^>]* href="([^"]+)"/g)].map(([, kind, href]) => [kind, href]);
+			assert.deepEqual(links, [['stage', prefix + lead], ...others.map((href) => ['entry', prefix + href])], `${prefix}/ without ${closed}`);
+		}
+	}
+});
+
+test('the not-found page keeps its links whatever the order of the menu, without those of closed sections', async (t) => {
+	for (const [navigation, expected] of [
+		[['about', 'journal', 'writing', 'collection', 'projects'], ['/', '/collection/', '/writing/', '/journal/']],
+		[['about', 'journal', 'writing', 'projects'], ['/', '/writing/', '/journal/']],
+	]) {
+		const root = await fixture(t);
+		await build(root, 'about', { navigation });
+		for (const [file, prefix] of [['404.html', ''], ['zh/404/index.html', '/zh']]) {
+			const page = await readFile(join(root, 'dist', file), 'utf8');
+			const links = page.match(/<p class="links"[^>]*>([\s\S]*?)<\/p>/)[1];
+			assert.deepEqual([...links.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), expected.map((href) => prefix + href), file);
+		}
 	}
 });
 
