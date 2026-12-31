@@ -9,7 +9,7 @@ const site = siteConfig().site;
 const found = (changes) => siteProblems(siteConfig(changes)).map(({ code, values }) => [code, values.path]);
 
 test('accepts the example, and a site that says only what it must', () => {
-	assert.equal(parseSiteConfig(readSource('example/content/site.config.jsonc')).schemaVersion, 2);
+	assert.equal(parseSiteConfig(readSource('example/content/site.config.jsonc')).schemaVersion, 1);
 	assert.deepEqual(parseSiteConfig(siteConfigText()), siteConfig());
 	for (const layout of homeLayoutNames) assert.deepEqual(found({ homepage: { layout, blog: { recentWriting: 1 } } }), []);
 	for (const layout of homeLayoutNames) assert.deepEqual(found({ homepage: { [layout]: { invented: 1 } } }), [['setting-unknown', `homepage.${layout}.invented`]]);
@@ -21,8 +21,7 @@ test('names every setting that is wrong, and what is wrong with it', () => {
 		[{ hompage: {} }, 'setting-unknown', 'hompage'],
 		[{ analytics: { providers: [{ provider: 'google', site: '1' }] } }, 'setting-unknown', 'analytics.providers.0.site'],
 		[{ schemaVersion: undefined }, 'setting-missing', 'schemaVersion'],
-		[{ schemaVersion: 1, navigation: [], journal: {} }, 'setting-version', 'schemaVersion'],
-		[{ schemaVersion: '2' }, 'setting-choice', 'schemaVersion'],
+		[{ schemaVersion: 2 }, 'setting-choice', 'schemaVersion'],
 		[{ publish: ['about'], homepage: { layout: 'blog' } }, 'home-needs-section', 'publish'],
 		[{ sections: { about: {} } }, 'setting-unknown', 'sections.about'],
 		[{ homepage: { recentWriting: 1 } }, 'setting-unknown', 'homepage.recentWriting'],
@@ -58,6 +57,5 @@ test('refuses a file with an error that names it and everything to correct', () 
 		assert.match(message, /homepage\.blog\.recentWriting must be a whole number of at least 1/);
 		return true;
 	});
-	assert.throws(() => parseSiteConfig(siteConfigText({ schemaVersion: 1 })), /schemaVersion belongs to another version .*CHANGELOG\.md.* version 2\./);
 	assert.throws(() => parseSiteConfig(siteConfigText({ publish: [], homepage: { layout: 'blog' } })), /publish must hold the section .*: writing\./);
 });

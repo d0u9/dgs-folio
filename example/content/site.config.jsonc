@@ -1,6 +1,6 @@
 {
   // Increment only when the configuration structure changes incompatibly.
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   // Only listed sections are built, and the menu has this order.
   "publish": ["projects", "collection", "writing", "journal", "about"],
   "site": {

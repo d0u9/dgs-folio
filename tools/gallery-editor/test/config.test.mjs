@@ -12,7 +12,7 @@ const message = (key, values = {}) => Object.entries(values).reduce((text, [name
 const file = 'content/site.config.jsonc';
 const source = `{
   // Kept.
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "site": { "name": "Example", "url": "https://example.com", "description": "Invented.", "timezone": "Asia/Tokyo" },
   "contact": {
     "contacts": [

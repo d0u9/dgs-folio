@@ -9,8 +9,6 @@ import { notedProvenances } from './provenance.mjs';
 import { isTimeZone } from './zoned-time.mjs';
 
 export const siteConfigFile = 'content/site.config.jsonc';
-// Goes up when a file that was right would be refused or read differently.
-const schemaVersion = 2;
 
 // A check names what is wrong by a code of `sentences`; the kinds that name none get theirs from `codeOf`.
 const text = z.string();
@@ -58,7 +56,7 @@ const contact = z.strictObject({
 });
 
 const schema = z.strictObject({
-	schemaVersion: z.literal(schemaVersion),
+	schemaVersion: z.literal(1),
 	/** The sections with pages, in the order of the menu; all of them when absent. */
 	publish: z.custom(validPublish, 'invalid-publish').optional(),
 	site,
@@ -114,7 +112,6 @@ const sentences = {
 	'setting-bad-url': 'must be a full address, such as https://example.com',
 	'setting-bad-timezone': 'must be an IANA time zone, such as Asia/Tokyo',
 	'home-needs-section': 'must hold the section that the chosen home page lists:',
-	'setting-version': 'belongs to another version of the framework, and CHANGELOG.md says what to change. This one reads version',
 	'invalid-publish': 'must list section names, each at most once',
 };
 export const siteProblemCodes = Object.freeze(Object.keys(sentences));
@@ -138,9 +135,6 @@ const problemOf = (code, path, choices = '') => {
  * @returns {{ code: string, message: string, values: { path: string, choices: string } }[]}
  */
 export function siteProblems(value) {
-	const version = Object(value).schemaVersion;
-	// Every setting that moved would be reported too, and hide the reason.
-	if (Number.isInteger(version) && version !== schemaVersion) return [problemOf('setting-version', ['schemaVersion'], String(schemaVersion))];
 	const issues = schema.safeParse(value, { error: codeOf }).error?.issues ?? [];
 	const unknown = issues.filter(({ code }) => code === 'unrecognized_keys');
 	return [

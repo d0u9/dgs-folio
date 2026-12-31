@@ -171,7 +171,6 @@ test('refuses a site configuration that would stop the build, on saving and on r
 		[{ homepage: { layout: 'magazine' } }, 'setting-choice', 'homepage.layout'],
 		[{ homepage: { blog: { recentWriting: 0 } } }, 'setting-not-count', 'homepage.blog.recentWriting'],
 		[{ publish: [], homepage: { layout: 'blog' } }, 'home-needs-section', 'publish'],
-		[{ schemaVersion: 1 }, 'setting-version', 'schemaVersion'],
 		[{ hompage: {} }, 'setting-unknown', 'hompage'],
 	]) {
 		const source = siteConfigText(changes);

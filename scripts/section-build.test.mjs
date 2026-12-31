@@ -189,10 +189,9 @@ test('the build refuses a blog home page without room for an article', async (t)
 	});
 });
 
-test('the build refuses a blog home page without articles, and a file of another version', async (t) => {
+test('the build refuses a blog home page without articles', async (t) => {
 	const root = await fixture(t);
 	await assert.rejects(build(root, 'about', { homepage: { layout: 'blog' } }), ({ stderr }) => /publish must hold the section .*: writing/.test(stderr));
-	await assert.rejects(build(root, 'about', { schemaVersion: 1 }), ({ stderr }) => /another version of the framework.*CHANGELOG[.]md/.test(stderr));
 });
 
 test('a section enabled after the start stays out of the site until a restart', async (t) => {

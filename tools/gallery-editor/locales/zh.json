@@ -141,7 +141,6 @@
   "delete": "删除",
   "content.deleteFile": "删除 {filename}",
   "home-needs-section": "当前的首页要列出 {choices} 的内容，{path} 必须包含它。请开启这个栏目，或换一种首页。",
-  "setting-version": "这份配置属于另一个版本。当前框架只读取版本 {choices}，请按 CHANGELOG.md 修改。",
   "invalid-publish": "栏目配置有误。请用列表填写栏目名称，每项只能出现一次。请在源码中修正 publish。",
   "setting-unknown": "没有 {path} 这项设置。请检查拼写，或删除它。",
   "setting-missing": "缺少 {path}，请补上。",

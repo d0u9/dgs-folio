@@ -16,7 +16,7 @@ Each setting stands with what it belongs to:
 
 ```jsonc
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "site": {},                  // name, address, time zone
   "analytics": {},             // visitor statistics
   "contact": {},               // contact details
@@ -31,8 +31,7 @@ Each setting stands with what it belongs to:
 }
 ```
 
-`schemaVersion` says which structure the file has. A file of version 1 is refused and left as it is; the
-[changelog](../CHANGELOG.md) lists where each setting moved.
+`schemaVersion` is the number of this structure. It changes only when the structure does.
 
 - `site.url`: the site's canonical origin, without a trailing slash. Canonical links, hreflang, Open
   Graph addresses and the sitemap are all generated from it, so a domain change is made only here.
