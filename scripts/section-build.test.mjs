@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { homeLayoutNames } from '../src/lib/homepage.mjs';
 import { parseJsonc } from '../src/lib/jsonc.mjs';
 
 const example = fileURLToPath(new URL('../example/', import.meta.url));
@@ -84,6 +85,89 @@ for (const [closed, kept] of [['journal', 'writing'], ['writing', 'journal']]) {
 		}
 	});
 }
+
+// What each home page of the example leads with, and the entries that follow, in order.
+const homePages = {
+	photography: { lead: /<a class="stage"[^>]* href="\/collection\/encounters\/"[^>]*>\s*<img[^>]* fetchpriority="high"/, entries: ['/projects/mock-project/', '/journal/2026/#2026/260831-0830'] },
+	blog: { lead: /<a class="entry-link"[^>]* href="\/writing\/toc-longform-test\/"/, entries: ['/projects/mock-project/', '/collection/encounters/', '/journal/2026/#2026/260831-0830', '/about/'] },
+};
+
+test('every home page a site can choose shows its own content', async (t) => {
+	assert.deepEqual(Object.keys(homePages), homeLayoutNames, 'Say what a new home page shows');
+	for (const [layout, { lead, entries }] of Object.entries(homePages)) {
+		const root = await fixture(t);
+		await build(root, 'writing', { navigation: ['projects', 'collection', 'writing', 'journal', 'about'], homepage: { layout } });
+		const home = await readFile(join(root, 'dist/index.html'), 'utf8');
+		const main = home.slice(home.indexOf('<main'), home.indexOf('</main>')).replaceAll(/ data-astro-cid-\w+/g, '');
+		assert.match(main, lead, layout);
+		const others = main.slice(main.lastIndexOf('<ul'));
+		assert.deepEqual([...others.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href), entries, layout);
+	}
+});
+
+test('the blog home page lists the latest articles, then the other sections', async (t) => {
+	const root = await fixture(t);
+	await build(root, 'writing', { navigation: ['about', 'writing'], homepage: { layout: 'blog', recentWriting: 2 } });
+	for (const prefix of ['', '/zh']) {
+		const home = await readFile(join(root, 'dist', prefix, 'index.html'), 'utf8');
+		const main = home.slice(home.indexOf('<main'), home.indexOf('</main>'));
+		const articles = [...main.matchAll(/class="entry-link" href="([^"]+)"/g)].map(([, href]) => href);
+		assert.deepEqual(articles, [`${prefix}/writing/toc-longform-test/`, `${prefix}/writing/editing-the-field-notes/`]);
+		assert.ok(main.includes(`href="${prefix}/writing/"`));
+		assert.ok(main.includes(`href="${prefix}/about/"`));
+		assert.ok(!main.includes('<img'));
+	}
+});
+
+test('the blog home page stands in for a Writing section that is left out', async (t) => {
+	const root = await fixture(t);
+	await build(root, 'about', { homepage: { layout: 'blog', recentWriting: 2 } });
+	const dist = join(root, 'dist');
+	const outputs = await readdir(dist, { recursive: true });
+	for (const prefix of ['', 'zh/']) {
+		const home = await readFile(join(dist, prefix, 'index.html'), 'utf8');
+		assert.equal(home.match(/class="entry-link"/g).length, 7);
+		assert.ok(home.includes(`href="/${prefix}writing/archive/"`));
+		for (const page of ['toc-longform-test', 'archive', 'tags']) assert.ok(outputs.includes(join(prefix, 'writing', page, 'index.html')), page);
+		assert.ok(!outputs.includes(join(prefix, 'writing/index.html')));
+		assert.ok((await readFile(join(dist, prefix, 'writing/toc-longform-test/index.html'), 'utf8')).includes(`class="page-toolbar-back" href="/${prefix}"`));
+	}
+	for (const name of outputs.filter((file) => /\.(?:html|xml)$/.test(file))) {
+		assert.doesNotMatch(await readFile(join(dist, name), 'utf8'), /(?:["'>]|example\.com)(?:\/zh)?\/writing\/["'<]/, `${name} links to a page that does not exist`);
+	}
+});
+
+test('the build refuses an unknown home page', async (t) => {
+	const root = await fixture(t);
+	await assert.rejects(build(root, 'about', { homepage: { layout: 'magazine' } }), (error) => {
+		assert.match(error.stderr, /Unknown homepage[.]layout "magazine" .* Choose from photography, blog/);
+		return true;
+	});
+});
+
+test('the build refuses a blog home page without room for an article', async (t) => {
+	const root = await fixture(t);
+	await assert.rejects(build(root, 'writing', { homepage: { layout: 'blog', recentWriting: 0 } }), (error) => {
+		assert.match(error.stderr, /homepage[.]recentWriting .* whole number of at least 1/);
+		return true;
+	});
+});
+
+test('a section enabled after the start stays out of the site until a restart', async (t) => {
+	const root = await fixture(t);
+	// The configuration changes once Astro has its routes, as when the Editor saves it.
+	await writeFile(join(root, 'astro.config.mjs'), `import { readFileSync, writeFileSync } from 'node:fs';
+import folio from '../index.mjs';
+const config = folio();
+const file = 'content/site.config.jsonc';
+writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), navigation: ['about', 'writing'] }));
+export default config;
+`);
+	await build(root, 'writing');
+	const home = await readFile(join(root, 'dist/index.html'), 'utf8');
+	assert.ok(home.includes('/writing/'));
+	assert.ok(!home.includes('/about/'));
+});
 
 test('the not-found page keeps its links whatever the menu holds', async (t) => {
 	const root = await fixture(t);

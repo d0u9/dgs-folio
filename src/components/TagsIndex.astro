@@ -1,6 +1,7 @@
 ---
 import { type Language, textsFor } from '../lib/locale.mjs';
 import { sectionAddress } from '../lib/page-address.mjs';
+import { writingIndexHref } from '../lib/writing';
 import EditorialPage from '../layouts/EditorialPage.astro';
 import { tagSections, getTagSummaries, tagHref, type TagScope, type TagSummary } from '../lib/tags';
 
@@ -31,7 +32,7 @@ const countsOf = ({ writings, journal }: TagSummary) => [
 	current={scope === 'all' ? undefined : scope}
 	lang={lang}
 	navigation={{ label: t('nav.tags'), links: [
-		...(sections.includes('writing') ? [{ href: sectionAddress('writing', lang), label: t('back.allWritings') }] : []),
+		...(sections.includes('writing') ? [{ href: writingIndexHref(lang), label: t('back.allWritings') }] : []),
 		...(sections.includes('journal') ? [{ href: sectionAddress('journal', lang), label: t('back.journal') }] : []),
 	] }}
 	heading={{ title: t(title), variant: 'tag-index', description: t('tags.summary', { tags: t('count.tags', { count: tags.length }), items: t(items, { count: itemCount }) }) }}

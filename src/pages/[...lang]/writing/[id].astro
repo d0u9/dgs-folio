@@ -2,20 +2,19 @@
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 import Photo from '../../../components/Photo.astro';
 import { getCollection } from 'astro:content';
-import { isPublished, getListedWritingTags, getWritingRoutes, getWritingTranslation, getWritingGallery, getWritingCover } from '../../../lib/writing';
+import { isPublished, getListedWritingTags, getWritingRoutes, getWritingTranslation, getWritingGallery, getWritingCover, writingIndexHref } from '../../../lib/writing';
 import EssayBody from '../../../components/EssayBody.astro';
 import Toolbar from '../../../components/Toolbar.astro';
 import WritingHeader from '../../../components/WritingHeader.astro';
 import WritingToc from '../../../components/WritingToc.astro';
 import { showsWritingProvenance } from '../../../lib/site-config';
-import { languagePrefix, textsFor } from '../../../lib/locale.mjs';
+import { textsFor } from '../../../lib/locale.mjs';
 import { inBothLanguages } from '../../../lib/language-routes.mjs';
 
 export const getStaticPaths = inBothLanguages(async () => getWritingRoutes(await getCollection('writing', isPublished)));
 
 const { writing, lang } = Astro.props;
 const isChinese = lang === 'zh';
-const prefix = languagePrefix(lang);
 const t = textsFor(lang);
 const translation = getWritingTranslation(writing, lang);
 const BodyContent = translation.Content;
@@ -42,7 +41,7 @@ const writingTocMinViewportHeights = 3;
 
 <SiteLayout title={title} description={description} current="writing" lang={lang} image={cover ?? gallery[0]} schema={{ type: 'article', datePublished: writing.data.date, keywords: writing.data.tags }}>
 	{/* Shown on a phone only. */}
-	<Toolbar class="essay-toolbar" label={t('writing.navigation')} back={{ href: `${prefix}/writing/`, label: t('back.writing') }} />
+	<Toolbar class="essay-toolbar" label={t('writing.navigation')} back={{ href: writingIndexHref(lang), label: t('back.writing') }} />
 	<article class:list={['essay', { 'essay-photoessay': isPhotoEssay, 'is-zh': isChinese }]}>
 		{isPhotoEssay ? (
 			<div class="essay-photoessay-shell" data-essay-gallery>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
+import { homepageProblems } from '../../../src/lib/homepage.mjs';
 import { startEditor } from './harness.mjs';
 
 const item = '/api/content/item?type=writing&id=260101-first';
@@ -163,4 +164,18 @@ test('turning a last section on or off keeps comments in a single line list', as
 	const more = await edit(fewer.source, ['writing', 'about']);
 	assert.deepEqual(more.value.navigation, ['writing', 'about']);
 	assert.match(more.source, /first.*intro/);
+});
+
+test('refuses every home page setting that would stop the build, on saving and on reading', async (t) => {
+	const wrong = { homepage: 'blog', layout: { layout: 'magazine' }, recentWriting: { recentWriting: 0 } };
+	const codes = { homepage: 'invalid-homepage', layout: 'invalid-home-layout', recentWriting: 'invalid-recent-writing' };
+	assert.deepEqual(Object.keys(wrong), homepageProblems);
+	for (const problem of homepageProblems) {
+		const source = JSON.stringify({ homepage: wrong[problem] });
+		const editor = await startEditor(t, { extra: { 'content/site.config.jsonc': source } });
+		const config = (await editor.get('/api/config?id=site')).body;
+		for (const result of [await editor.post('/api/config', { ...config, source }), await editor.get('/api/sections')]) {
+			assert.deepEqual([result.status, result.body.code], [400, codes[problem]]);
+		}
+	}
 });

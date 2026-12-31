@@ -1,10 +1,10 @@
 ---
+import WritingListLink from '../../../components/WritingListLink.astro';
 import WritingList from '../../../components/WritingList.astro';
 import EditorialPage from '../../../layouts/EditorialPage.astro';
 import { sectionDescription } from '../../../lib/site-config';
-import { getCollection } from 'astro:content';
-import { listedWriting, isArchived } from '../../../lib/writing';
-import { languagePrefix, textsFor } from '../../../lib/locale.mjs';
+import { listedWriting, writingIndexHref } from '../../../lib/writing';
+import { textsFor } from '../../../lib/locale.mjs';
 import { tagIndexHref } from '../../../lib/tags';
 import { inBothLanguages } from '../../../lib/language-routes.mjs';
 
@@ -12,9 +12,6 @@ export const getStaticPaths = inBothLanguages();
 
 const { lang, entries, tag = '' } = Astro.props;
 const writing = entries ?? await listedWriting();
-// Only worth linking to once something is in there.
-const hasArchive = !tag && (await getCollection('writing', isArchived)).length > 0;
-const prefix = languagePrefix(lang);
 const t = textsFor(lang);
 ---
 
@@ -23,14 +20,9 @@ const t = textsFor(lang);
 	description={sectionDescription('writing', lang)}
 	current="writing"
 	lang={lang}
-	navigation={tag ? { label: t('nav.tags'), links: [{ href: `${prefix}/writing/`, label: t('back.allWritings') }, { href: tagIndexHref('writing', lang), label: t('tags.allLink') }] } : undefined}
+	navigation={tag ? { label: t('nav.tags'), links: [{ href: writingIndexHref(lang), label: t('back.allWritings') }, { href: tagIndexHref('writing', lang), label: t('tags.allLink') }] } : undefined}
 	heading={tag ? { title: `#${tag}`, variant: 'tag', description: t('tag.writings', { tag, count: writing.length }) } : { title: t('section.writings') }}
 >
 	<WritingList entries={writing} lang={lang} detailed />
-	{hasArchive && <nav class="archive-link"><a href={`${prefix}/writing/archive/`}>{t('writing.archiveLink')}</a></nav>}
+	{!tag && <WritingListLink lang={lang} />}
 </EditorialPage>
-
-<style>
-	.archive-link { padding-top: 1.5rem; font-size: .76rem; }
-	.archive-link a { color: var(--color-copy); text-decoration: underline; text-underline-offset: .3em; }
-</style>

@@ -46,6 +46,32 @@ test('a misspelled, repeated or malformed section list fails the build', () => {
 	}
 });
 
+test('the blog home page publishes the articles without a listing page or a menu entry', () => {
+	const homepage = { layout: 'blog' };
+	const menu = resolveNavigation({ navigation: ['about'], homepage });
+	assert.deepEqual([menu.sections, menu.published, menu.tagged], [['about'], ['about', 'writing'], ['writing']]);
+	for (const file of ['[id]', 'archive', 'tags/index', 'tags/[tag]']) assert.equal(publishes(menu, `[...lang]/writing/${file}.astro`), true, file);
+	assert.equal(publishes(menu, '[...lang]/writing/index.astro'), false);
+	assert.equal(publishes(menu, '[...lang]/journal/[year].astro'), false);
+	assert.ok(!menu.inactiveInputs().includes('./writing-files'));
+	const both = resolveNavigation({ navigation: ['writing', 'about'], homepage });
+	assert.deepEqual(both.published, ['writing', 'about']);
+	assert.equal(publishes(both, '[...lang]/writing/index.astro'), true);
+	for (const layout of ['magazine', '', null, 1]) assert.throws(() => resolveNavigation({ homepage: { layout } }), /homepage[.]layout/);
+});
+
+test('a home page that needs sections the server lacks waits for a restart', () => {
+	const blog = resolveNavigation({ navigation: ['about'], homepage: { layout: 'blog' } });
+	const closed = resolveNavigation({ navigation: ['about'] });
+	const open = resolveNavigation({ navigation: ['about', 'writing'] });
+	assert.deepEqual(blog.preview(closed), { visible: ['about'], pending: ['writing'], restart: true });
+	assert.equal(blog.during(closed).layout, 'photography');
+	assert.deepEqual(blog.preview(open), { visible: ['about', 'writing'], pending: [], restart: true });
+	assert.deepEqual([blog.during(open).layout, blog.during(open).sections], ['blog', ['about']]);
+	assert.equal(resolveNavigation({ navigation: ['about', 'writing'], homepage: { layout: 'blog' } }).preview(open).restart, false);
+	assert.deepEqual(open.during(blog).sections, ['about']);
+});
+
 test('each route belongs to a section or to named shared infrastructure', () => {
 	const registered = resolveNavigation({}).sections;
 	assert.deepEqual(readdirSync(new URL('./sections/', import.meta.url)).sort(), registered.map((name) => `${name}.ts`).sort());
@@ -62,7 +88,7 @@ test('each route belongs to a section or to named shared infrastructure', () => 
 test('preview exposes only section IDs available to both the saved and running site', () => {
 	const saved = resolveNavigation({ navigation: ['projects', 'about'] });
 	const running = resolveNavigation({ navigation: ['writing', 'projects'] });
-	assert.deepEqual(saved.preview(running), { visible: ['projects'], restart: true });
-	assert.deepEqual(saved.preview(), { visible: ['projects', 'about'], restart: false });
+	assert.deepEqual(saved.preview(running), { visible: ['projects'], pending: ['about'], restart: true });
+	assert.deepEqual(saved.preview(), { visible: ['projects', 'about'], pending: [], restart: false });
 	assert.equal(saved.preview(resolveNavigation({ navigation: ['about', 'projects'] })).restart, false);
 });

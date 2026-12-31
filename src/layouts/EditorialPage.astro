@@ -12,6 +12,7 @@ interface Props {
 	current?: Site['current'];
 	lang: Site['lang'];
 	noindex?: boolean;
+	schema?: Site['schema'];
 	heading: ComponentProps<typeof PageHeading>;
 	/** The links above the heading, on a page that lies below another one. */
 	navigation?: ComponentProps<typeof PageNavigation>;
@@ -20,10 +21,10 @@ interface Props {
 	class?: string;
 	[key: string]: unknown;
 }
-const { title, description, current, lang, noindex, heading, navigation, listing = false, class: className, ...attributes } = Astro.props;
+const { title, description, current, lang, noindex, schema, heading, navigation, listing = false, class: className, ...attributes } = Astro.props;
 ---
 
-<SiteLayout title={title} description={description} current={current} lang={lang} noindex={noindex}>
+<SiteLayout title={title} description={description} current={current} lang={lang} noindex={noindex} schema={schema}>
 	<section {...attributes} class:list={['page-shell', { 'page-shell--listing': listing }, className, 'editorial-page']}>
 		{navigation && <PageNavigation {...navigation} />}
 		<PageHeading {...heading} />

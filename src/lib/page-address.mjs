@@ -2,10 +2,14 @@
 // content entries but knows the same slugs, points at the website with them too.
 import { languagePrefix } from './language-path.mjs';
 
+export const homeAddress = (lang) => `${languagePrefix(lang)}/`;
+
 /** The landing page of a section with a single menu link. */
 export const sectionAddress = (section, lang) => `${languagePrefix(lang)}/${section}/`;
 
 export const writingAddress = (slug, lang) => `${languagePrefix(lang)}/writing/${slug}/`;
+
+export const writingArchiveAddress = (lang) => `${sectionAddress('writing', lang)}archive/`;
 
 /** Where a draft is shown while the development server runs. */
 export const writingPreviewAddress = (slug, lang) => `${languagePrefix(lang)}/writing/preview/${slug}/`;

@@ -77,7 +77,7 @@ export const startEditor = async (t, { base = '/', extra = {}, navigation } = {}
 	await cp(path.join(repository, 'example/templates'), path.join(root, 'templates'), { recursive: true });
 	await symlink(path.join(repository, 'node_modules'), path.join(root, 'node_modules'));
 	await mkdir(path.join(root, 'src/lib'), { recursive: true });
-	for (const file of ['file-store.mjs', 'frontmatter.mjs', 'language-path.mjs', 'new-bundle.mjs', 'navigation.mjs', 'page-address.mjs', 'provenance.mjs', 'published-tags.mjs', 'texts.mjs', 'writing-slug.mjs', 'zoned-time.mjs']) await cp(path.join(repository, 'src/lib', file), path.join(root, 'src/lib', file));
+	for (const file of ['file-store.mjs', 'frontmatter.mjs', 'homepage.mjs', 'language-path.mjs', 'new-bundle.mjs', 'navigation.mjs', 'page-address.mjs', 'provenance.mjs', 'published-tags.mjs', 'texts.mjs', 'writing-slug.mjs', 'zoned-time.mjs']) await cp(path.join(repository, 'src/lib', file), path.join(root, 'src/lib', file));
 	for (const [file, source] of Object.entries({ ...files, ...extra })) {
 		await mkdir(path.dirname(path.join(root, file)), { recursive: true });
 		await writeFile(path.join(root, file), source);

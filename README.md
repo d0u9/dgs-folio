@@ -22,6 +22,9 @@ mise run setup
 in `content/`, and set the name and address of the site in `content/site.config.jsonc`
 ([all settings](doc/configuration.md)).
 
+The example opens with a large photograph. For a blog, set `homepage.layout` to `"blog"` in the same file: the home
+page then lists your articles. See [Choosing a home page](doc/configuration.md#choosing-a-home-page).
+
 | Command | What it does |
 | --- | --- |
 | `mise run new:journal` | starts a Journal entry |

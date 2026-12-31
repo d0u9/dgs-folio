@@ -65,7 +65,7 @@ const journal = defineCollection({
 
 const { navigation } = buildConfig();
 export const collections = {
-	...(navigation.includes('collection') && { collection }),
-	...(navigation.includes('writing') && { writing }),
-	...(navigation.includes('journal') && { journal }),
+	...(navigation.publishes('collection') && { collection }),
+	...(navigation.publishes('writing') && { writing }),
+	...(navigation.publishes('journal') && { journal }),
 };

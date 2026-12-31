@@ -1,0 +1,47 @@
+---
+// The home page of a site that leads with writing: its articles, then one line per other section.
+// It is the list of articles itself unless Writing has a listing page of its own; then it shows the latest.
+import EditorialPage from '../layouts/EditorialPage.astro';
+import SectionHeading from './SectionHeading.astro';
+import WritingList from './WritingList.astro';
+import WritingListLink from './WritingListLink.astro';
+import siteConfig, { navigation, recentWriting, sectionDescription } from '../lib/site-config';
+import { homeFeatures } from '../lib/home';
+import { type Language, textsFor } from '../lib/locale.mjs';
+import { listedWriting } from '../lib/writing';
+
+interface Props {
+	lang: Language;
+}
+const { lang } = Astro.props;
+const t = textsFor(lang);
+const hasListing = navigation.includes('writing');
+const writing = (await listedWriting()).slice(0, hasListing ? recentWriting : undefined);
+const others = await homeFeatures(lang, { only: navigation.sections.filter((section) => section !== 'writing') });
+const description = sectionDescription('home', lang);
+---
+
+<EditorialPage title={siteConfig.site.name} description={description} lang={lang} schema={{ type: 'website' }} heading={{ title: siteConfig.site.name, description, variant: 'stack' }}>
+	<WritingList entries={writing} lang={lang} detailed />
+	<WritingListLink lang={lang} partial={hasListing} />
+	{others.length > 0 && <section class="others">
+		<SectionHeading>{t('home.more')}</SectionHeading>
+		<ul>
+			{others.map((entry) => <li>
+				<a href={entry.href}>
+					<span class="title">{entry.title}</span>
+					{entry.label !== entry.title && <span class="label">{entry.label}</span>}
+				</a>
+			</li>)}
+		</ul>
+	</section>}
+</EditorialPage>
+
+<style>
+	.others { margin-top: clamp(3rem, 8vh, 5rem); }
+	ul { margin: 0; padding: 0; list-style: none; }
+	li { border-bottom: 1px solid var(--color-rule-soft); }
+	li a { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .9rem 0; }
+	.title { min-width: 0; font-size: var(--type-summary); line-height: 1.6; overflow-wrap: anywhere; }
+	.label { flex: none; color: var(--color-meta); font-size: var(--type-meta); }
+</style>

@@ -321,6 +321,12 @@ test('an unpublished workspace keeps the files editable without public or previe
 	assert.deepEqual(result, Array(2).fill([true, true, messages['menu.off']]));
 });
 
+test('a wrong site configuration is named, not taken for a section that is off', needsChrome, async (t) => {
+	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': '{"homepage":{"recentWriting":0}}' });
+	const shown = await evaluate(() => [find('#content-view').hidden, find('#content-view-note').hidden, find('#content-view-note').textContent]);
+	assert.deepEqual(shown, [true, false, messages['invalid-recent-writing']]);
+});
+
 test('a second editor can turn off links without reloading the first or losing a draft', needsChrome, async (t) => {
 	const { editor, evaluate } = await openContent(t, '/writing', {}, resolveNavigation({ navigation: ['writing'] }));
 	const file = (await editor.get('/api/config?id=site')).body;
@@ -362,5 +368,5 @@ test('a second editor can turn off links without reloading the first or losing a
 		await until(() => !find('#content-view-note').hidden);
 		return [before, link.hidden, link.hasAttribute('href'), find('#content-view-note').textContent];
 	});
-	assert.deepEqual(preview, ['/zh/writing/preview/first/', true, false, messages['menu.off']]);
+	assert.deepEqual(preview, ['/zh/writing/preview/first/', true, false, messages['menu.pending']]);
 });

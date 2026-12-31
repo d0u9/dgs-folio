@@ -1,3 +1,5 @@
+import { resolveHomepage } from './homepage.mjs';
+
 // Registration order is the default publication order when the author omits navigation.
 const registry = /** @type {const} */ ({
 	projects: { label: 'section.project' },
@@ -15,20 +17,36 @@ const sectionNames = Object.freeze(/** @type {Section[]} */ (Object.keys(registr
 export const validNavigation = (value = sectionNames) =>
 	Array.isArray(value) && new Set(value).size === value.length && value.every((key) => typeof key === 'string' && Object.hasOwn(registry, key));
 
-/** @param {{ navigation?: Section[] }} config */
-export function resolveNavigation({ navigation = sectionNames }) {
+/** @param {readonly Section[]} one @param {readonly Section[]} other */
+const sameSections = (one, other) => new Set(one).symmetricDifference(new Set(other)).size === 0;
+
+/** @typedef {import('./homepage.mjs').HomeLayout} HomeLayout */
+/** @typedef {{ navigation?: readonly Section[], homepage?: import('./homepage.mjs').HomepageConfig }} NavigationConfig */
+/** @typedef {{ sections: readonly Section[], published: readonly Section[], layout: HomeLayout }} Running */
+
+/**
+ * Two questions about a section: `includes` tells whether it has a listing page and a place in the menu,
+ * `publishes` whether its content has pages at all.
+ * @param {NavigationConfig} config
+ */
+export function resolveNavigation({ navigation = sectionNames, homepage }) {
 	if (!validNavigation(navigation)) throw new Error(`navigation must list each section at most once. Choose from ${sectionNames.join(', ')}.`);
+	const { layout, index } = resolveHomepage(homepage);
 	const enabled = new Set(navigation);
 	const sections = Object.freeze([...enabled]);
 	/** @param {Section} section */
 	const includes = (section) => enabled.has(section);
+	/** @type {readonly Section[]} */
+	const published = Object.freeze(index && !includes(index) ? [...sections, index] : [...sections]);
+	/** @param {Section} section */
+	const publishes = (section) => published.includes(section);
 	/** @param {Section} key @returns {key is TaggedSection} */
 	const supportsTags = (key) => 'tags' in registry[key];
-	const tagged = Object.freeze(sections.filter(supportsTags));
+	const tagged = Object.freeze(published.filter(supportsTags));
 	/** @param {Section} section @param {boolean} on */
 	const toggle = (section, on) => on === includes(section) ? sections
 		: on ? [...sections, section] : sections.filter((id) => id !== section);
-	const inactiveInputs = () => sectionNames.filter((key) => !includes(key)).flatMap((key) => {
+	const inactiveInputs = () => sectionNames.filter((key) => !publishes(key)).flatMap((key) => {
 		const item = registry[key];
 		const feature = `./sections/${key}.ts`;
 		return 'files' in item ? [feature, item.files] : [feature];
@@ -37,12 +55,19 @@ export function resolveNavigation({ navigation = sectionNames }) {
 	const choices = () => [...sections, ...sectionNames.filter((key) => !includes(key))].map((section) => ({
 		section, enabled: includes(section),
 	}));
-	/** @param {{ sections: readonly Section[], includes: typeof includes }} running */
-	const needsRestart = (running) => sections.length !== running.sections.length || sections.some((id) => !running.includes(id));
-	/** @param {{ sections: readonly Section[], includes: typeof includes }} [running] */
+	/** @param {Running} running */
+	const needsRestart = (running) => !sameSections(sections, running.sections) || !sameSections(published, running.published);
+	/** Which sections have public pages. @param {Running} [running] */
 	const preview = (running) => ({
-		visible: sections.filter((id) => !running || running.includes(id)),
+		visible: published.filter((id) => !running || running.published.includes(id)),
+		// Published since the server started: the pages exist only after a restart.
+		pending: published.filter((id) => running && !running.published.includes(id)),
 		restart: Boolean(running && needsRestart(running)),
 	});
-	return { sections, inactiveInputs, ordered, choices, includes, tagged, toggle, preview };
+	/** What a server that started with `running` can show of this configuration. @param {Running} running */
+	const during = (running) => resolveNavigation({
+		navigation: sections.filter((id) => running.sections.includes(id)),
+		homepage: { layout: !index || running.published.includes(index) ? layout : running.layout },
+	});
+	return { sections, published, layout, inactiveInputs, ordered, choices, includes, publishes, tagged, toggle, preview, during };
 }

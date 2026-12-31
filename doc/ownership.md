@@ -13,7 +13,7 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | --- | --- | --- |
 | read the site's configuration | `src/lib/site-config.ts` | a second import of `content/site.config.jsonc` in `src/` |
 | read the configuration before Astro loads pages and collections | `src/lib/build-config.mjs` `buildConfig` | independent configuration reads in the two entry points |
-| decide which sections to publish and in what order | `src/lib/navigation.mjs` `resolveNavigation` | separate switches for routes and links |
+| decide which sections to publish, which have a listing page, and in what order | `src/lib/navigation.mjs` `resolveNavigation` | separate switches for routes and links |
 | read a JSONC file | `src/lib/jsonc.mjs` `parseJsonc` | removing the comments by hand |
 | read or replace a field of frontmatter outside the collection schema | `src/lib/frontmatter.mjs` `frontmatterField` `frontmatterList` `replaceField` | a regular expression at the caller |
 | list Collections, their photographs and routes | `src/lib/collection.ts` `getCollectionGallery` `getCollectionRoutes` | a glob in a page |
@@ -31,6 +31,9 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | To | Use | Not |
 | --- | --- | --- |
 | get the entry of a section for a home page | `src/lib/home.ts` `homeFeatures` | a query of the section in a home page |
+| link to the list of articles | `src/lib/writing.ts` `writingIndexHref` | `/writing/`, which a site with the blog home page can lack |
+| choose the home page of a site | `src/components/home-layouts.ts` `HomePage` | a test of `homepage.layout` in a page |
+| read or check the home page settings, defaults included | `src/lib/homepage.mjs` `resolveHomepage` `homepageProblem` | a default or a check at the caller |
 | list the links in the main menu | `src/lib/navigation-links.ts` `navigationLinks` | a separate menu on a page |
 | build the address of a page | `src/lib/page-address.mjs` | a path joined in a page or in the Editor |
 | find the public name of an essay | `src/lib/writing-slug.mjs` `writingSlug` | the directory name |
@@ -61,6 +64,7 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | lead to the photograph before and after | `src/components/PhotoZones.astro` | two links in a gallery |
 | say which photograph of how many is shown | `src/components/PhotoCounter.astro` | padding numbers in a gallery |
 | switch the language of a page | `src/components/LanguageSwitch.astro` | a second pair of links |
+| lead on from a list of articles, to the full list or the archive | `src/components/WritingListLink.astro` | a styled link below the list |
 | head a section of a listing | `src/components/SectionHeading.astro` | a styled `h2` in a page |
 | show a page of a book | `src/components/BookPage.astro` | the same markup per reader |
 | send JSON from the Editor's page | `tools/gallery-editor/page/server.js` `post` | `fetch`, or the headers at the caller |

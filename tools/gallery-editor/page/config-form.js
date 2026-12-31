@@ -97,7 +97,8 @@ export class ConfigForm {
 			root.append(el('p', { className: 'config-empty', textContent: text('invalid-navigation') }));
 			return;
 		}
-		const menu = resolveNavigation(value);
+		// Only the menu is edited here, so a layout still being typed does not matter.
+		const menu = resolveNavigation({ navigation: value.navigation });
 		const choices = menu.choices();
 		const terms = [meta.title, meta.raw, ...choices.map(({ section, enabled }) => searchTextOf([...path, section], enabled))];
 		if (this.#query && !terms.join(' ').toLocaleLowerCase().includes(this.#query)) return;

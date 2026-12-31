@@ -5,6 +5,7 @@ import { applyEdits, modify } from 'jsonc-parser';
 import { unlessMissing, versionOf } from '../../src/lib/file-store.mjs';
 import { findConfigFiles } from './editable-files.mjs';
 import { resolveNavigation, validNavigation } from '../../src/lib/navigation.mjs';
+import { homeLayoutNames, homepageProblem } from '../../src/lib/homepage.mjs';
 import { EditorError } from './errors.mjs';
 import { readBody, sendJson } from './http.mjs';
 import { editSectionList, jsoncErrors, parseTyped, readJsonc } from './jsonc-source.mjs';
@@ -14,6 +15,17 @@ import { editSectionList, jsoncErrors, parseTyped, readJsonc } from './jsonc-sou
 const indentationOf = (source) => {
 	const indent = source.match(/\n([ \t]+)\S/)?.[1] ?? '  ';
 	return { insertSpaces: !indent.startsWith('\t'), tabSize: indent.startsWith('\t') ? 1 : indent.length, eol: '\n' };
+};
+
+/** Refuses a site configuration that would stop the build. */
+const checkSite = (site) => {
+	if (!site || Array.isArray(site) || typeof site !== 'object' || !validNavigation(site.navigation)) {
+		throw new EditorError(400, 'invalid-navigation', 'Invalid navigation in site.config.jsonc');
+	}
+	const problem = homepageProblem(site.homepage);
+	if (problem === 'homepage') throw new EditorError(400, 'invalid-homepage', 'homepage in site.config.jsonc is not an object');
+	if (problem === 'layout') throw new EditorError(400, 'invalid-home-layout', 'Invalid homepage.layout in site.config.jsonc', { layouts: homeLayoutNames.join(', ') });
+	if (problem === 'recentWriting') throw new EditorError(400, 'invalid-recent-writing', 'Invalid homepage.recentWriting in site.config.jsonc');
 };
 
 const templateFiles = ['writing', 'journal'].flatMap((type) => ['index', 'zh', 'en'].map((language) => ({
@@ -50,8 +62,8 @@ export class ConfigRoutes {
 
 	async #sections(response) {
 		const config = await readJsonc(path.join(this.#root, 'content/site.config.jsonc'));
-		const saved = validNavigation(config?.navigation) ? resolveNavigation(config ?? {}) : undefined;
-		return sendJson(response, 200, saved?.preview(this.#running) ?? { visible: [], restart: false });
+		checkSite(config);
+		return sendJson(response, 200, resolveNavigation(config).preview(this.#running));
 	}
 
 	async #sendConfigList({ response }) {
@@ -105,9 +117,7 @@ export class ConfigRoutes {
 			throw new EditorError(400, 'config-error-line', `Not valid JSON near line ${line}`, { line });
 		}
 		const site = entry.kind === 'site' ? parseTyped(payload.source) : undefined;
-		if (entry.kind === 'site' && (!site || Array.isArray(site) || typeof site !== 'object' || !validNavigation(site.navigation))) {
-			throw new EditorError(400, 'invalid-navigation', 'Invalid navigation in site.config.jsonc');
-		}
+		if (entry.kind === 'site') checkSite(site);
 		const version = await this.#store.replaceFiles([{ path: entry.path, data: payload.source }], payload.version);
 		return sendJson(response, 200, { ok: true, path: entry.path, version, restart: site ? resolveNavigation(site).preview(this.#running).restart : false });
 	}

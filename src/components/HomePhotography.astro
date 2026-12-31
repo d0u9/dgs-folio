@@ -1,0 +1,297 @@
+---
+// The home page of a site that leads with photographs: the featured Collection, large, with the project and
+// the latest Journal entry beside it. The order of the menu does not change it.
+import SiteLayout from '../layouts/SiteLayout.astro';
+import LocalizedDate from './LocalizedDate.astro';
+import Photo from './Photo.astro';
+import siteConfig, { sectionDescription } from '../lib/site-config';
+import { homeFeatures } from '../lib/home';
+import { type Language, textsFor } from '../lib/locale.mjs';
+
+interface Props {
+	lang: Language;
+}
+const { lang } = Astro.props;
+const t = textsFor(lang);
+const homeDescription = sectionDescription('home', lang);
+const features = await homeFeatures(lang, { only: ['collection', 'projects', 'journal'] });
+// A site that publishes none of these shows what it has.
+const [lead, ...others] = features.length > 0 ? features : await homeFeatures(lang);
+const cover = lead?.image;
+const stageSizes = '(max-width: 700px) calc(100vw - 2.2rem), 72vw';
+---
+
+<SiteLayout lang={lang} description={homeDescription} image={cover} schema={{ type: 'website' }}>
+	<div class="page-shell editorial-page editorial-home">
+		<div class:list={['home-frame', { 'text-first': !cover, 'solo': !others.length }]} style={cover && `--cover-ratio: ${cover.width / cover.height}`}>
+			{lead ? (
+				<a class={cover ? 'stage' : 'headline'} href={lead.href}>
+					{cover && <Photo src={cover} size="full" sizes={stageSizes} alt={lead.alt ?? lead.title} loading="eager" fetchpriority="high" />}
+					<div class:list={['lead', { 'stage-info': cover }]}>
+						{(lead.label !== lead.title || lead.date || lead.count) && <p class="label">{lead.label}
+							{lead.count && <span class="label-detail">{t('count.photographs', { count: lead.count })}</span>}
+							{lead.date && <span class="label-detail"><LocalizedDate value={lead.date} lang={lang} mode="date" /></span>}
+						</p>}
+						<h1 class="stage-title">{lead.title}</h1>
+						{lead.description && <p class="summary">{lead.description}</p>}
+						{lead.action && <span class="more">{lead.action}<span class="arrow" aria-hidden="true">→</span></span>}
+					</div>
+				</a>
+			) : (
+				<div class="headline"><h1>{siteConfig.site.name}</h1><p class="summary">{siteConfig.site.description}</p></div>
+			)}
+			{others.length > 0 && (
+				<div class="home-text">
+					<ul class="also" aria-label={t('home.more')}>
+						{others.map((entry) => (
+							<li>
+								<a class:list={['entry', { 'entry-feature': entry.action }]} href={entry.href}>
+									{(entry.label !== entry.title || entry.date) && (
+										<span class="label">{entry.label}{entry.date && <span class="label-detail"><LocalizedDate value={entry.date} lang={lang} mode="date" /></span>}</span>
+									)}
+									{entry.image && <span class="project-card">
+										<Photo src={entry.image} size="inline" sizes="(max-width: 700px) calc(100vw - 2.2rem), 22rem" alt={entry.alt ?? entry.title} />
+									</span>}
+									<div class="entry-heading"><h2>{entry.title}</h2><span class="entry-arrow" aria-hidden="true">→</span></div>
+									{entry.description && <span class="summary">{entry.description}</span>}
+									{entry.action && <span class="feature-footer">
+										{entry.count !== undefined && <span class="label">{t('count.photographs', { count: entry.count })}</span>}
+										<span class="more">{entry.action}<span class="arrow" aria-hidden="true">→</span></span>
+									</span>}
+								</a>
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
+		</div>
+	</div>
+</SiteLayout>
+
+<style>
+	/* Keep text quiet, with compact collection copy and roomier secondary entries. */
+	.home-text {
+		--home-title-color: var(--color-strong);
+		--home-copy-color: var(--color-meta);
+		--home-meta-color: var(--color-meta);
+	}
+	.stage { position: relative; display: block; }
+	.stage :global(img) { display: block; width: 100%; height: auto; }
+	.stage::after { position: absolute; inset: 25% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / .65)); content: ''; pointer-events: none; }
+	.stage-info { position: absolute; z-index: 1; right: 1.5rem; bottom: 1.35rem; left: 1.5rem; max-width: 30rem; color: var(--color-on-photo); }
+	.stage-info .label { color: rgb(255 255 255 / .8); }
+	.stage-info .stage-title { margin-top: .45rem; color: var(--color-on-photo); font-size: 1.375rem; font-weight: 400; line-height: 1.45; overflow-wrap: anywhere; }
+	.stage-info .stage-title:lang(zh) { font-size: 1.4375rem; line-height: 1.5; }
+	.stage-info .summary { color: rgb(255 255 255 / .88); }
+	.stage-info .more { color: var(--color-on-photo); }
+
+	.label {
+		display: block;
+		margin: 0;
+		color: var(--home-meta-color);
+		font-size: var(--type-meta);
+		font-weight: 400;
+		line-height: 1.6;
+		letter-spacing: .01em;
+	}
+	.label:lang(zh) { letter-spacing: 0; }
+	.label-detail::before { padding-inline: .55em; content: '·'; }
+	.label-detail { font-variant-numeric: tabular-nums; }
+
+	h1, h2 { margin: 0; color: var(--home-title-color); }
+	h1 { margin-top: .45rem; font-size: 1rem; font-weight: 400; line-height: 1.5; }
+	h1:lang(zh) { line-height: 1.65; }
+	h2 { margin-top: .65rem; font-size: 1rem; font-weight: 400; line-height: 1.5; }
+	h2:lang(zh) { font-size: 1rem; line-height: 1.65; }
+
+	.summary {
+		display: block;
+		margin: .5rem 0 0;
+		color: var(--home-copy-color);
+		font-size: .75rem;
+		font-weight: 400;
+		line-height: 1.8;
+	}
+	.summary:lang(zh) { line-height: 1.85; }
+	.lead .summary { max-width: 30em; margin-top: .55rem; }
+	.entry .summary {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+
+	.more {
+		display: inline-flex;
+		align-items: center;
+		gap: .55rem;
+		min-height: 2.75rem;
+		margin-top: .3rem;
+		color: var(--home-copy-color);
+		font-size: .75rem;
+		font-weight: 400;
+		letter-spacing: .01em;
+	}
+	.more:lang(zh) { font-size: .75rem; }
+	.arrow { display: inline-block; transition: transform var(--duration-fast) ease-out; }
+
+	.also { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-rule-soft); }
+	.entry { display: block; padding-top: 1.5rem; }
+	.also li + li { margin-top: 1.75rem; border-top: 1px solid var(--color-rule-soft); }
+
+	.project-card { position: relative; display: block; margin-top: .75rem; overflow: hidden; aspect-ratio: 3 / 2; background: var(--color-surface-soft); }
+	.project-card :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+	.entry-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+	.entry-feature .entry-heading { margin-top: 1rem; }
+	.entry-heading h2 { min-width: 0; overflow-wrap: anywhere; }
+	.entry-feature h2 { margin-top: 0; }
+	.entry-feature .entry-heading .entry-arrow { display: none; }
+	.entry-feature .summary { display: block; overflow: visible; -webkit-line-clamp: unset; }
+	.feature-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .75rem; }
+	.feature-footer .more { margin-top: 0; color: var(--color-meta); }
+	.entry-arrow { flex: none; }
+
+	.entry-arrow { color: var(--home-meta-color); font-size: .8rem; }
+	.entry .summary { margin-top: .55rem; }
+	.stage:focus-visible ~ .home-text .more { color: var(--color-ink); }
+
+	.lead:focus-within, .entry:focus-visible {
+		--home-title-color: var(--color-ink);
+		--home-copy-color: var(--color-copy);
+	}
+
+	@media (hover: hover) {
+		.lead:has(a:hover), .entry:hover {
+			--home-title-color: var(--color-ink);
+			--home-copy-color: var(--color-copy);
+		}
+		.entry:hover, .more:hover { opacity: 1; }
+		.lead h1 a:hover { opacity: 1; }
+		.entry:hover .entry-arrow { color: var(--color-ink); }
+		.home-frame:has(.stage:hover) .more { color: var(--color-ink); }
+		.entry:hover h2, .lead h1 a:hover {
+			text-decoration: underline;
+			text-decoration-thickness: 1px;
+			text-decoration-color: var(--color-rule);
+			text-underline-offset: .25em;
+		}
+		.home-frame:has(.stage:hover) .arrow { transform: translateX(.3rem); }
+	}
+	:is(.entry, .more, h1 a, .stage):focus-visible { outline: 1px solid var(--color-ink); outline-offset: .35rem; }
+
+	@media (prefers-reduced-motion: no-preference) {
+		h1, h2, .summary, .more, .entry-arrow { transition: color var(--duration-fast) ease; }
+		.home-text { animation: home-rise 900ms cubic-bezier(.2, .7, .2, 1) both; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.arrow { transition: none; }
+	}
+	@keyframes home-rise {
+		from { opacity: 0; transform: translateY(.5rem); }
+	}
+
+	/* Desktop: one screen, one photograph, one column of text. The photograph takes its size
+	   from the height left under the header, with the text column a fixed gap beside it and read
+	   from the top down. When the photograph fills the width, its edges meet the header's; on a
+	   screen wider than the photograph is tall, the pair is centred rather than pulled apart. */
+	@media (min-width: 701px) {
+		.editorial-home {
+			--frame-pad: clamp(1.5rem, 4.5vh, 3rem);
+			--text-width: clamp(16rem, 21vw, 20rem);
+			--frame-gap: clamp(2rem, 3vw, 3.25rem);
+			display: grid;
+			align-content: center;
+			/* The same frame master uses: wide, but never wider than about twice the usable height. */
+			max-width: min(96rem, calc((100svh - 8rem) * 2.08));
+			min-height: calc(100svh - var(--site-header-height, 3.6rem));
+			padding: var(--frame-pad) var(--page-gutter);
+			container-type: inline-size;
+		}
+		.home-frame {
+			--photo-width: min(100cqw - var(--text-width) - var(--frame-gap), (100svh - var(--site-header-height, 3.6rem) - 2 * var(--frame-pad)) * var(--cover-ratio));
+			display: grid;
+			grid-template-columns: var(--photo-width) var(--text-width);
+			justify-content: center;
+			gap: var(--frame-gap);
+		}
+		.stage { align-self: start; }
+		/* Keep the contrast treatment near the caption rather than dimming the photograph. */
+		.stage::after { inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .58), rgb(0 0 0 / .18) 30%, transparent 62%); }
+		.stage-info { padding: .9rem 1rem; isolation: isolate; }
+		.stage-info::before { position: absolute; z-index: -1; inset: -.5rem -1rem; border-radius: 1rem; background: rgb(0 0 0 / .2); filter: blur(1rem); content: ''; pointer-events: none; }
+		.stage-info :is(.label, .stage-title, .summary, .more) { text-shadow: 0 1px 3px rgb(0 0 0 / .45); }
+		.stage .stage-info .more { color: var(--color-on-photo); }
+		.stage:is(:hover, :focus-visible) .stage-info .more { color: var(--color-on-photo); }
+
+		.entry-feature:is(:hover, :focus-visible) .feature-footer .more { color: var(--color-strong); }
+		.home-text { min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
+		.also { flex: 1; display: flex; flex-direction: column; justify-content: space-between; margin-top: 1.25rem; }
+		.entry { padding-top: 1.5rem; }
+		.also li:first-child { margin-top: 0; }
+		.also li + li { margin-top: 2rem; }
+		.home-frame { align-items: stretch; }
+
+		.stage-info { margin-top: 0; }
+		.home-text > .also { margin-top: 0; border-top: 0; }
+		.home-text > .also li:first-child .entry { padding-top: 0; }
+
+	}
+	/* Keep a short reading invitation beside the photograph on narrower desktops. */
+	@media (min-width: 701px) and (max-width: 1100px) and (min-aspect-ratio: 1 / 1) {
+		.entry .summary { -webkit-line-clamp: 1; }
+		.lead .label-detail { display: none; }
+	}
+
+	/* Narrow windows and portrait tablets need a photograph-first flow rather than a squeezed sidebar. */
+	@media (min-width: 701px) and (max-width: 1100px), (min-width: 701px) and (max-aspect-ratio: 1 / 1) {
+		.editorial-home { display: block; min-height: 0; container-type: normal; padding-bottom: 4rem; }
+		.home-frame { display: block; }
+		.home-text { display: block; margin-top: 2rem; }
+		.entry .summary { -webkit-line-clamp: 2; }
+		.lead .label-detail { display: inline; }
+		.lead { max-width: 34rem; margin-top: 0; }
+		.also { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; margin-top: 3rem; }
+		.also li:first-child { margin-top: 0; }
+		.also li + li { margin-top: 0; border-top: 0; border-inline-start: 1px solid var(--color-rule-soft); padding-inline-start: 1.5rem; }
+		}
+
+	/* Phone: photographs first, with the complete collection information below the image. */
+	@media (max-width: 700px) {
+		.editorial-home { padding-bottom: 2.5rem; }
+		.stage { display: flex; flex-direction: column; }
+		.stage::after { display: none; }
+		.stage :global(img) { order: 1; }
+		.stage-info { display: contents; position: static; max-width: none; margin-top: 0; color: var(--color-copy); }
+		.stage-info .label { order: 0; margin-bottom: .8rem; color: var(--color-meta); }
+		.stage-info .stage-title { order: 2; margin-top: .85rem; color: var(--color-strong); font-size: 1rem; line-height: 1.5; }
+		.stage-info .stage-title:lang(zh) { font-size: 1rem; line-height: 1.65; }
+		.stage-info .summary, .stage .stage-info .more { color: var(--color-meta); }
+		.stage:is(:hover, :focus-visible) .stage-info .more { color: var(--color-strong); }
+		.stage-info .summary { order: 3; max-width: none; margin-top: .55rem; font-size: .75rem; line-height: 1.8; }
+		.stage-info .more { order: 4; align-self: flex-start; margin-top: .6rem; min-height: 2.75rem; }
+		.home-text { margin-top: 1.5rem; }
+		.home-text > .also { margin-top: 0; border-top: 1px solid var(--color-rule-soft); }
+		.entry { padding-top: 1.25rem; }
+		.project-card { margin-top: .8rem; }
+		.entry .entry-heading { margin-top: .85rem; }
+		.entry h2 { margin-top: 0; }
+		.entry .summary { display: block; overflow: visible; -webkit-line-clamp: unset; }
+		.feature-footer { flex-direction: row-reverse; margin-top: .6rem; }
+		.summary { line-height: 1.8; }
+		.summary:lang(zh), .stage-info .summary:lang(zh) { line-height: 1.85; }
+		.also li + li { margin-top: 1.5rem; }
+	}
+	.home-frame.text-first {
+		width: 100%;
+		max-width: 68rem;
+		margin-inline: auto;
+		grid-template-columns: minmax(0, 1fr) var(--text-width);
+	}
+	.headline { display: block; align-self: center; padding-block: clamp(2rem, 8vh, 6rem); overflow-wrap: anywhere; }
+	.headline h1 { font-size: var(--type-page-title); line-height: 1.35; }
+	.headline .summary { max-width: 36rem; font-size: .9rem; }
+	.home-frame.solo { display: block; width: 100%; max-width: 46rem; margin-inline: auto; }
+	@media (min-width: 701px) {
+		.home-frame.solo .stage { max-width: calc(78svh * var(--cover-ratio)); margin-inline: auto; }
+	}
+</style>

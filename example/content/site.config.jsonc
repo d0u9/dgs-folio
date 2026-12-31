@@ -1,7 +1,8 @@
 {
   // Increment only when the configuration structure changes incompatibly.
   "schemaVersion": 1,
-  // Only listed sections are built, and the menu has this order.
+  // Only listed sections are built, and the menu has this order. The blog homepage lists the articles
+  // itself, so "writing" can be left out there.
   "navigation": ["projects", "collection", "writing", "journal", "about"],
   "site": {
     "name": "Mock Photography",
@@ -87,6 +88,12 @@
     }
   },
   "homepage": {
+    // "photography" leads with one large photograph; "blog" is the list of articles.
+    // Its articles are published even when "writing" is not in the navigation above.
+    "layout": "photography",
+    // Maximum number of articles on the blog homepage while "writing" is in the navigation, which has
+    // the full list. Without it the homepage lists them all.
+    "recentWriting": 10,
     // Collection bundle slug used for the homepage feature.
     "featuredCollection": "encounters"
   },

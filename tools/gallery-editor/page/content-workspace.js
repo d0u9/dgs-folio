@@ -29,6 +29,7 @@ export class ContentWorkspace {
 	#workspace = find('content-workspace');
 	#type = 'writing';
 	#publishedSection = false;
+	#publicationNote = '';
 	// The file that is open, or `journal` for both bodies of a Journal entry.
 	#view = 'zh';
 	#bundle;
@@ -183,8 +184,10 @@ export class ContentWorkspace {
 
 	publicationFailed(message) { this.#say(message, true); }
 
-	setPublication(active) {
+	/** `active` is undefined while the answer is awaited. `note` says why there are no public pages. */
+	setPublication(active, { note = '' } = {}) {
 		this.#publishedSection = active;
+		this.#publicationNote = note;
 		if (this.#bundle) this.#renderLinks();
 	}
 
@@ -203,7 +206,7 @@ export class ContentWorkspace {
 		if (!active) find('content-view').removeAttribute('href');
 		else find('content-view').href = isJournal ? journalAddress(this.#bundle.id, year, language) : writingAddress(slug, language);
 		find('content-view-note').hidden = active === undefined || (active && published);
-		find('content-view-note').textContent = !active ? text('menu.off') : published ? '' : text('content.isDraft');
+		find('content-view-note').textContent = !active ? this.#publicationNote : published ? '' : text('content.isDraft');
 		// A draft has no built page, so the preview route only exists while the dev server is running.
 		find('content-preview').hidden = !active || published;
 		if (!active) find('content-preview').removeAttribute('href');

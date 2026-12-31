@@ -21,8 +21,8 @@ const project = {
 	description: config.description[lang],
 };
 const hasTag = (tags: string[], entryTags: string[] = []) => tags.some((tag) => entryTags.includes(tag));
-const showWriting = navigation.includes('writing');
-const showJournal = navigation.includes('journal');
+const showWriting = navigation.publishes('writing');
+const showJournal = navigation.publishes('journal');
 const writingEntries = !showWriting ? [] : (await listedWriting())
 	.filter((entry) => hasTag(config.writingTags, entry.data.tags));
 const journalEntries = !showJournal ? [] : (await recentJournal())

@@ -351,9 +351,9 @@ test('an open tab sees the restarted server and the intersection of saved and li
 		const { request } = await import(new URL('page/server.js', document.baseURI).href);
 		return request('/api/sections');
 	});
-	assert.deepEqual(await state(), { visible: [], restart: true });
+	assert.deepEqual(await state(), { visible: [], pending: ['journal'], restart: true });
 	await editor.restart(resolveNavigation({ navigation: ['journal'] }));
-	assert.deepEqual(await state(), { visible: ['journal'], restart: false });
+	assert.deepEqual(await state(), { visible: ['journal'], pending: [], restart: false });
 });
 
 test('an answer from the form cannot replace newer source or undo a save', needsChrome, async (t) => {

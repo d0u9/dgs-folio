@@ -1,5 +1,6 @@
 import rawSiteConfig from '/content/site.config.jsonc?raw';
-import { resolveNavigation, type Section } from './navigation.mjs';
+import { resolveNavigation, type NavigationConfig, type Section } from './navigation.mjs';
+import { resolveHomepage, type HomepageConfig } from './homepage.mjs';
 import { parseJsonc } from './jsonc.mjs';
 import { provenanceValues } from './provenance.mjs';
 import type { Language } from './locale.mjs';
@@ -9,7 +10,7 @@ type Localized = { en: string; zh: string };
 type SiteConfig = {
 	schemaVersion: number;
 	navigation?: Section[];
-	homepage?: { featuredCollection?: string };
+	homepage?: HomepageConfig;
 	site: {
 		name: string;
 		wordmark?: [string, string?];
@@ -63,7 +64,18 @@ export type AnalyticsProvider = {
 export type SectionKey = 'home' | 'journal' | 'collection' | 'writing' | 'writingArchive';
 
 const siteConfig = parseJsonc<SiteConfig>(rawSiteConfig, 'content/site.config.jsonc');
-export const navigation = resolveNavigation(siteConfig);
+
+// What the server started with, set in index.mjs.
+declare const __RUNNING_NAVIGATION__: NavigationConfig;
+const running = resolveNavigation(__RUNNING_NAVIGATION__);
+
+/** What the site shows. The development server rereads the configuration when it is saved, but a
+ * section enabled since the start has no routes or inputs yet, so it waits for a restart. */
+export const navigation = resolveNavigation(siteConfig).during(running);
+
+/** How many articles a home page lists that is not the full list. The home page itself is `navigation.layout`,
+ * which can differ from the saved one until a restart. */
+export const { recentWriting } = resolveHomepage(siteConfig.homepage);
 
 /** The contacts the site shows. One that is hidden or has no text yet is not ready to show. */
 export const visibleContacts = (siteConfig.contact?.contacts ?? []).filter((contact) => !contact.hidden && contact.text);

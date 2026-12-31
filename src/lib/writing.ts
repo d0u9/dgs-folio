@@ -2,7 +2,8 @@ import { translations, images } from './writing-files';
 import type { ImageMetadata } from 'astro';
 import { type CollectionEntry, getCollection } from 'astro:content';
 import { bundleDirectory } from './bundle-directory';
-import { writingAddress } from './page-address.mjs';
+import { homeAddress, sectionAddress, writingAddress } from './page-address.mjs';
+import { navigation } from './site-config';
 import { imagesIn } from './photo-files.mjs';
 import { writingSlug } from './writing-slug.mjs';
 import { resolveTranslation } from './writing-translation.mjs';
@@ -32,6 +33,10 @@ export const getWritingSlug = (writing: CollectionEntry<'writing'>) =>
 
 export const writingHref = (writing: CollectionEntry<'writing'>, lang: Language) =>
 	writingAddress(getWritingSlug(writing), lang);
+
+/** The page that lists the articles: that of the section, or the home page that stands in for it. */
+export const writingIndexHref = (lang: Language) =>
+	navigation.includes('writing') ? sectionAddress('writing', lang) : homeAddress(lang);
 
 // A draft has no page at all. An archived entry keeps its page, so old links still work, but is
 // left out of every automatic listing; /writing/archive/ is the one place it appears.

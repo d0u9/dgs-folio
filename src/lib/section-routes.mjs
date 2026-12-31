@@ -7,5 +7,8 @@ export function publishes(menu, file) {
 	if (root !== '[...lang]') return false;
 	if (directory === 'index.astro' || directory === '404.astro') return true;
 	if (directory === 'tags') return menu.tagged.length > 0;
-	return menu.includes(/** @type {import('./navigation.mjs').Section} */ (directory));
+	const section = /** @type {import('./navigation.mjs').Section} */ (directory);
+	// The listing page of a section; the home page can stand in for it.
+	if (file === `[...lang]/${section}/index.astro`) return menu.includes(section);
+	return menu.publishes(section);
 }

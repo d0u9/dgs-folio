@@ -1,0 +1,26 @@
+---
+// Leads on from a list of articles: to the full list from a partial one, and otherwise to the archive, once
+// something is in there.
+import { getCollection } from 'astro:content';
+import { type Language, textsFor } from '../lib/locale.mjs';
+import { writingArchiveAddress } from '../lib/page-address.mjs';
+import { isArchived, writingIndexHref } from '../lib/writing';
+
+interface Props {
+	lang: Language;
+	/** The list above holds only the latest articles. */
+	partial?: boolean;
+}
+const { lang, partial = false } = Astro.props;
+const t = textsFor(lang);
+const hasArchive = (await getCollection('writing', isArchived)).length > 0;
+const link = partial ? { href: writingIndexHref(lang), label: t('home.allWritings') }
+	: hasArchive ? { href: writingArchiveAddress(lang), label: t('writing.archiveLink') } : undefined;
+---
+
+{link && <nav class="list-link"><a href={link.href}>{link.label}</a></nav>}
+
+<style>
+	.list-link { padding-top: 1.5rem; font-size: .76rem; }
+	.list-link a { color: var(--color-copy); text-decoration: underline; text-underline-offset: .3em; }
+</style>

@@ -61,11 +61,12 @@ export class Shell {
 		if (!workspace.setPublication) return;
 		workspace.setPublication(undefined);
 		try {
-			const { visible } = await request('/api/sections');
-			if (current()) workspace.setPublication(visible.includes(sectionOf(this.#name)));
+			const { visible, pending } = await request('/api/sections');
+			const section = sectionOf(this.#name);
+			if (current()) workspace.setPublication(visible.includes(section), { note: pending.includes(section) ? text('menu.pending') : text('menu.off') });
 		} catch (error) {
 			if (!current()) return;
-			workspace.setPublication(false);
+			workspace.setPublication(false, { note: error.message });
 			workspace.publicationFailed(error.message);
 		}
 	}

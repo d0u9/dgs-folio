@@ -2,15 +2,14 @@
 import EditorialPage from '../../../layouts/EditorialPage.astro';
 import { sectionDescription } from '../../../lib/site-config';
 import { getCollection } from 'astro:content';
-import { getWritingTranslation, isArchived, sortWriting, writingHref } from '../../../lib/writing';
-import { languagePrefix, textsFor } from '../../../lib/locale.mjs';
+import { getWritingTranslation, isArchived, sortWriting, writingHref, writingIndexHref } from '../../../lib/writing';
+import { textsFor } from '../../../lib/locale.mjs';
 import LocalizedDate from '../../../components/LocalizedDate.astro';
 import { inBothLanguages } from '../../../lib/language-routes.mjs';
 
 export const getStaticPaths = inBothLanguages();
 
 const { lang } = Astro.props;
-const prefix = languagePrefix(lang);
 const t = textsFor(lang);
 const archived = (await getCollection('writing', isArchived)).sort(sortWriting);
 ---
@@ -21,7 +20,7 @@ const archived = (await getCollection('writing', isArchived)).sort(sortWriting);
 	current="writing"
 	lang={lang}
 	noindex
-	navigation={{ label: t('writing.navigation'), links: [{ href: `${prefix}/writing/`, label: t('back.writing') }] }}
+	navigation={{ label: t('writing.navigation'), links: [{ href: writingIndexHref(lang), label: t('back.writing') }] }}
 	heading={{ title: t('writing.archiveHeading'), variant: 'stack', description: t('writing.archiveDescription') }}
 >
 	{archived.length === 0 ? (

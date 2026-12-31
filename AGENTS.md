@@ -270,6 +270,8 @@ This repository keeps no state that cannot be rebuilt or fetched from its remote
 - A change to the format of content updates `example/` in the same commit, and `CHANGELOG.md` says what a
   site has to change. Content in the old form is refused with an error that names the file and the fix.
 - A new feature of the website is shown in `example/`; what is not there is not tested for anyone else.
+  Where a site has to choose one of several, such as its home page, `example/` shows the default and
+  `scripts/section-build.test.mjs` builds the others.
 
 ### Dependencies
 
@@ -419,6 +421,7 @@ GitHub runs all three after every push and for every pull request, `.github/work
 | Only the output and log modules write to the terminal or the console | `scripts/output.test.mjs` |
 | The website's two catalogs hold the same texts, each in its own language, and no page writes one itself | `src/lib/locale.test.mjs` |
 | Every page of the website exists in both languages | `src/lib/locale.test.mjs` |
+| Every home page a site can choose is built and shows its content | `scripts/section-build.test.mjs` |
 | The Editor's catalog holds every text its page and server name, and nothing unused | `tools/gallery-editor/test/locale.test.mjs` |
 | Commands print and refuse only with texts from their catalogs, and no text is unused | `scripts/locale.test.mjs` |
 | Photographs are sized in one place | `src/lib/images.test.mjs` |
