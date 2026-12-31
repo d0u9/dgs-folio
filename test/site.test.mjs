@@ -134,6 +134,10 @@ test('a developer works on the framework with a site in site/', async (t) => {
 	assert.ok(linked());
 	await pageWith(`${address}/zh/`, () => true);
 	await pageWith(`${address}/editor/`, () => true);
+	const fonts = realpathSync(path.join(framework, 'node_modules/@fontsource-variable/manrope'));
+	for (const file of [path.join(framework, 'src/styles/site.css'), path.join(fonts, 'files/manrope-latin-wght-normal.woff2')]) {
+		assert.equal((await fetch(`${address}/@fs${file}`)).status, 200, file);
+	}
 
 	const texts = path.join(framework, 'src/locales/en.json');
 	const label = JSON.parse(readFileSync(texts, 'utf8'))['home.featuredCollection'];

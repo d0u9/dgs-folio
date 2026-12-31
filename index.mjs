@@ -25,6 +25,11 @@ const pagesOfTheFramework = (navigation) => ({
 				injectRoute({ pattern, entrypoint: fileURLToPath(new URL(file, pages)) });
 			}
 		},
+		// Vite serves files of the site's workspace only, and a linked framework lies outside it. Added here
+		// because `vite.server.fs.allow` in the configuration would replace that default.
+		'astro:server:setup': ({ server }) => {
+			server.config.server.fs.allow.push(fileURLToPath(new URL('.', import.meta.url)));
+		},
 	},
 });
 
