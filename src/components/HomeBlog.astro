@@ -15,7 +15,7 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = textsFor(lang);
-const hasListing = navigation.includes('writing');
+const hasListing = navigation.lists('writing');
 const writing = (await listedWriting()).slice(0, hasListing ? homeLimit : undefined);
 const others = await homeFeatures(lang, { only: navigation.sections.filter((section) => section !== 'writing') });
 const description = pageDescription('home', lang);

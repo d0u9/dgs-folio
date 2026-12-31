@@ -403,7 +403,7 @@
   "setting.homepage.layout": "首页样式",
   "setting.homepage.layout.help": "填写 photography（摄影）或 blog（博客）。博客首页要求开启文章栏目。",
   "setting.recentWriting": "首页文章数",
-  "setting.recentWriting.help": "博客首页最多列出的最新文章数量，另设完整的文章列表页。不填写时，首页列出全部文章，不再另设列表页和菜单项。",
+  "setting.recentWriting.help": "博客首页最多列出的最新文章数量，下方链接到完整的文章列表页。不填写时，首页列出全部文章，不再另设列表页。",
   "setting.sections": "栏目设置",
   "setting.sections.help": "各栏目自己的设置，与首页样式无关。",
   "setting.en": "English",

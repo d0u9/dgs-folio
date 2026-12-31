@@ -54,9 +54,9 @@ const personNode = (context: SchemaContext) => withoutEmpty({
 	'@type': 'Person',
 	'@id': personIdOf(context),
 	name: authorName,
-	url: navigation.includes('about') ? new URL(sectionAddress('about', 'en'), context.origin).href : context.origin,
+	url: navigation.lists('about') ? new URL(sectionAddress('about', 'en'), context.origin).href : context.origin,
 	jobTitle: textsFor(context.lang)('person.jobTitle'),
-	sameAs: navigation.includes('about') && publicProfiles.length > 0 ? publicProfiles : undefined,
+	sameAs: navigation.lists('about') && publicProfiles.length > 0 ? publicProfiles : undefined,
 });
 
 const websiteNode = (context: SchemaContext) => withoutEmpty({

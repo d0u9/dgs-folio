@@ -10,6 +10,6 @@ export function publishes(menu, file) {
 	if (directory === 'tags') return menu.tagged.length > 0;
 	const section = /** @type {import('./navigation.mjs').Section} */ (directory);
 	// The listing page of a section; the home page can stand in for it.
-	if (file === `[...lang]/${section}/index.astro`) return menu.includes(section);
+	if (file === `[...lang]/${section}/index.astro`) return menu.lists(section);
 	return menu.publishes(section);
 }

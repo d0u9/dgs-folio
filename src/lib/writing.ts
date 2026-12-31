@@ -37,7 +37,7 @@ export const writingHref = (writing: CollectionEntry<'writing'>, lang: Language)
 
 /** The page that lists the articles: that of the section, or the home page that stands in for it. */
 export const writingIndexHref = (lang: Language) =>
-	navigation.includes('writing') ? sectionAddress('writing', lang) : homeAddress(lang);
+	navigation.lists('writing') ? sectionAddress('writing', lang) : homeAddress(lang);
 
 // A draft has no page at all. An archived entry keeps its page, so old links still work, but is
 // left out of every automatic listing; /writing/archive/ is the one place it appears.

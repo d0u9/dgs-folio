@@ -14,7 +14,7 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | say what the site's configuration may hold, or refuse one | `src/lib/site-schema.mjs` `parseSiteConfig` `siteProblems` `siteConfigFile` | a check, a type or the path of the file at the caller |
 | read the site's configuration in `src/` | `src/lib/site-config.ts` | a second import of `content/site.config.jsonc` in `src/` |
 | read the configuration before Astro loads pages and collections | `src/lib/build-config.mjs` `buildConfig` | independent configuration reads in the two entry points |
-| decide which sections to publish, which have a listing page, and in what order | `src/lib/navigation.mjs` `resolveNavigation` | separate switches for routes and links |
+| decide which sections to publish, which have a listing page, which are in the menu, and in what order | `src/lib/navigation.mjs` `resolveNavigation` | separate switches for routes and links |
 | read a JSONC file | `src/lib/jsonc.mjs` `parseJsonc` | removing the comments by hand |
 | read or replace a field of frontmatter outside the collection schema | `src/lib/frontmatter.mjs` `frontmatterField` `frontmatterList` `replaceField` | a regular expression at the caller |
 | list Collections, their photographs and routes | `src/lib/collection.ts` `getCollectionGallery` `getCollectionRoutes` | a glob in a page |

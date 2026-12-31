@@ -114,6 +114,10 @@ test('the blog home page lists the latest articles, then the other sections', as
 		const articles = [...main.matchAll(/class="entry-link" href="([^"]+)"/g)].map(([, href]) => href);
 		assert.deepEqual(articles, [`${prefix}/writing/toc-longform-test/`, `${prefix}/writing/editing-the-field-notes/`]);
 		assert.ok(main.includes(`href="${prefix}/writing/"`));
+		const menu = home.slice(home.indexOf('<header'), home.indexOf('</header>'));
+		assert.ok(menu.includes(`href="${prefix}/about/"`));
+		assert.ok(!menu.includes(`href="${prefix}/writing/"`), 'the home page is the way to the articles');
+		await readFile(join(root, 'dist', prefix, 'writing/index.html'));
 		assert.ok(main.includes(`href="${prefix}/about/"`));
 		assert.ok(!main.includes('<img'));
 	}

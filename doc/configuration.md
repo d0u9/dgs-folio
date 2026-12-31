@@ -137,11 +137,12 @@ list:
 | | Without `recentWriting` | With `recentWriting` |
 | --- | --- | --- |
 | Articles, their tags and the archive | published | published |
-| Entry in the menu, and `/writing/` | none | yes |
+| A page with the full list, `/writing/` | none | yes, without an entry in the menu |
 | The home page lists | every article, and links to the archive | the latest `recentWriting`, and links to `/writing/` |
 | The way back from an article | the home page | `/writing/` |
 
-Drafts and archived articles are not listed.
+The menu of a blog never names Writing: its home page is the way to the articles. Drafts and archived articles are
+not listed.
 
 ## Share previews and indexing
 

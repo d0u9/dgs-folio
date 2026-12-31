@@ -22,16 +22,16 @@ const sameSections = (one, other) => new Set(one).symmetricDifference(new Set(ot
 
 /** @typedef {import('./homepage.mjs').HomeLayout} HomeLayout */
 /** @typedef {{ publish?: readonly Section[], homepage?: import('./homepage.mjs').HomepageConfig }} NavigationConfig */
-/** @typedef {{ sections: readonly Section[], published: readonly Section[], layout: HomeLayout }} Menu */
-
 /**
- * Two questions about a section: `publishes` tells whether its content has pages at all, `includes` whether it
- * also has a listing page and a place in the menu.
- * @param {Menu} menu
+ * `published` are the sections whose content has pages, `listed` those with a listing page of their own, and
+ * `sections` those in the menu.
+ * @typedef {{ sections: readonly Section[], listed: readonly Section[], published: readonly Section[], layout: HomeLayout }} Menu
  */
-function describeMenu({ sections, published, layout }) {
+
+/** @param {Menu} menu */
+function describeMenu({ sections, listed, published, layout }) {
 	/** @param {Section} section */
-	const includes = (section) => sections.includes(section);
+	const lists = (section) => listed.includes(section);
 	/** @param {Section} section */
 	const publishes = (section) => published.includes(section);
 	/** @param {Section} key @returns {key is TaggedSection} */
@@ -54,9 +54,9 @@ function describeMenu({ sections, published, layout }) {
 		visible: published.filter((id) => !running || running.published.includes(id)),
 		// Published since the server started: the pages exist only after a restart.
 		pending: published.filter((id) => running && !running.published.includes(id)),
-		restart: Boolean(running && !(sameSections(sections, running.sections) && sameSections(published, running.published))),
+		restart: Boolean(running && !(sameSections(listed, running.listed) && sameSections(published, running.published))),
 	});
-	return { sections, published, layout, inactiveInputs, ordered, choices, includes, publishes, tagged, toggle, preview };
+	return { sections, listed, published, layout, inactiveInputs, ordered, choices, lists, publishes, tagged, toggle, preview };
 }
 
 /** What the site publishes and what its menu shows. `needed` is the section the home page lists. The configuration has passed src/lib/site-schema.mjs.
@@ -64,14 +64,17 @@ function describeMenu({ sections, published, layout }) {
 export function resolveNavigation({ publish = sectionNames, homepage }) {
 	const { layout, index, complete } = resolveHomepage(homepage);
 	const published = Object.freeze([...publish]);
-	const sections = Object.freeze(published.filter((section) => section !== complete));
+	const listed = Object.freeze(published.filter((section) => section !== complete));
+	// The home page is the way to the section it lists, so the menu does not name it again.
+	const sections = Object.freeze(published.filter((section) => section !== index));
 	/** What a server that started with `running` can show of this configuration. @param {Menu} running */
 	const during = (running) => describeMenu({
 		published: published.filter((id) => running.published.includes(id)),
-		sections: sections.filter((id) => running.sections.includes(id)),
+		listed: listed.filter((id) => running.listed.includes(id)),
+		sections: sections.filter((id) => running.listed.includes(id)),
 		layout: !index || running.published.includes(index) ? layout : running.layout,
 	});
-	const menu = describeMenu({ sections, published, layout });
+	const menu = describeMenu({ sections, listed, published, layout });
 	/** Whether the setting at this path has an effect: another home page and a closed section wait unused.
 	 * @param {readonly (string | number)[]} path */
 	const uses = ([group, name]) => {

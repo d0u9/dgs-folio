@@ -45,13 +45,13 @@ test('every menu subset publishes exactly its own sections and shared tags', () 
 test('a blog home page with every article is the only list of them', () => {
 	const publish = ['about', 'writing'];
 	const menu = resolveNavigation({ publish, homepage: { layout: 'blog' } });
-	assert.deepEqual([menu.sections, menu.published, menu.tagged], [['about'], publish, ['writing']]);
+	assert.deepEqual([menu.sections, menu.listed, menu.published, menu.tagged], [['about'], ['about'], publish, ['writing']]);
 	for (const file of ['[id]', 'archive', 'tags/index', 'tags/[tag]']) assert.equal(publishes(menu, `[...lang]/writing/${file}.astro`), true, file);
 	assert.equal(publishes(menu, '[...lang]/writing/index.astro'), false);
 	assert.equal(publishes(menu, '[...lang]/journal/[year].astro'), false);
 	assert.ok(!menu.inactiveInputs().includes('./writing-files'));
 	const latest = resolveNavigation({ publish, homepage: { layout: 'blog', blog: { recentWriting: 2 } } });
-	assert.deepEqual([latest.sections, latest.published], [publish, publish]);
+	assert.deepEqual([latest.sections, latest.listed, latest.published], [['about'], publish, publish]);
 	assert.equal(publishes(latest, '[...lang]/writing/index.astro'), true);
 });
 
@@ -88,7 +88,11 @@ test('a home page that needs pages the server lacks waits for a restart', () => 
 	assert.deepEqual([complete.during(open).layout, complete.during(open).sections], ['blog', ['about']]);
 	assert.equal(latest.preview(open).restart, false);
 	// The server that started with the complete list has no page for another one.
-	for (const saved of [open, latest]) assert.deepEqual([saved.during(complete).sections, saved.during(complete).published], [['about'], ['about', 'writing']]);
+	for (const saved of [open, latest]) {
+		const { sections, listed, published } = saved.during(complete);
+		assert.deepEqual([sections, listed, published], [['about'], ['about'], ['about', 'writing']]);
+	}
+	assert.deepEqual(open.during(latest).sections, ['about', 'writing']);
 });
 
 test('each route belongs to a section or to named shared infrastructure', () => {
