@@ -1,9 +1,8 @@
 {
   // Increment only when the configuration structure changes incompatibly.
-  "schemaVersion": 1,
-  // Only listed sections are built, and the menu has this order. The blog homepage lists the articles
-  // itself, so "writing" can be left out there.
-  "navigation": ["projects", "collection", "writing", "journal", "about"],
+  "schemaVersion": 2,
+  // Only listed sections are built, and the menu has this order.
+  "publish": ["projects", "collection", "writing", "journal", "about"],
   "site": {
     "name": "Mock Photography",
     // The name as printed in the header. Two parts so they can be styled apart; drop the second
@@ -70,55 +69,62 @@
       }
     ]
   },
-  "journal": {
-    // Maximum number of entries shown on the Journal landing page.
-    "recentEntries": 49
-  },
-  "writing": {
-    // Articles record in their language file how the text came to be: original, ai-translated,
-    // self-translated, reposted, or adapted. Each switch below decides whether that kind of text
-    // gets a quiet one-line note beside the date. Turn one off and those articles say nothing;
-    // the metadata stays in the files either way. `original` never carries a note. Removing this
-    // whole block turns every note back on.
-    "showProvenance": {
-      "ai-translated": true,
-      "self-translated": true,
-      "reposted": true,
-      "adapted": true
-    }
-  },
   "homepage": {
-    // "photography" leads with one large photograph; "blog" is the list of articles.
-    // Its articles are published even when "writing" is not in the navigation above.
+    // "photography" leads with one large photograph; "blog" is the list of articles, and needs "writing"
+    // among the published sections above.
     "layout": "photography",
-    // Maximum number of articles on the blog homepage while "writing" is in the navigation, which has
-    // the full list. Without it the homepage lists them all.
-    "recentWriting": 10,
-    // Collection bundle slug used for the homepage feature.
-    "featuredCollection": "encounters"
-  },
-  // Meta descriptions for the section landing pages, used for search results and link previews.
-  // Each one falls back to site.description when left out.
-  "sections": {
-    "home": {
+    // Used for search results and link previews; the blog also shows it below its title. Every
+    // description falls back to site.description when left out.
+    "description": {
       "en": "Photographs, projects, and writing by a fictional photographer",
       "zh": "虚构摄影师的照片、项目与文字"
     },
-    "journal": {
-      "en": "An ongoing journal by a fictional photographer",
-      "zh": "虚构摄影师的工作日记"
-    },
+    // The settings of one homepage stand below its name, and wait there while another is chosen.
+    "blog": {
+      // Maximum number of articles on the homepage; the full list is then a page of its own, in the
+      // menu. Without it the homepage lists them all, and there is no other list.
+      "recentWriting": 10
+    }
+  },
+  // What belongs to one section, whichever homepage is chosen.
+  "sections": {
     "collection": {
-      "en": "Photographs outside of the project work",
-      "zh": "项目之外的摄影合集"
+      // Slug of the Collection that stands for the section on the homepage. Without it the first of the
+      // Collection index does.
+      "featured": "encounters",
+      "description": {
+        "en": "Photographs outside of the project work",
+        "zh": "项目之外的摄影合集"
+      }
     },
     "writing": {
-      "en": "Poetry, prose, travel writing, and notes",
-      "zh": "虚构摄影师的文章与笔记"
+      "description": {
+        "en": "Poetry, prose, travel writing, and notes",
+        "zh": "虚构摄影师的文章与笔记"
+      },
+      "archiveDescription": {
+        "en": "Archived writing",
+        "zh": "归档的文章"
+      },
+      // Articles record in their language file how the text came to be: original, ai-translated,
+      // self-translated, reposted, or adapted. Each switch below decides whether that kind of text
+      // gets a quiet one-line note beside the date. Turn one off and those articles say nothing;
+      // the metadata stays in the files either way. `original` never carries a note. Removing this
+      // whole block turns every note back on.
+      "showProvenance": {
+        "ai-translated": true,
+        "self-translated": true,
+        "reposted": true,
+        "adapted": true
+      }
     },
-    "writingArchive": {
-      "en": "Archived writing",
-      "zh": "归档的文章"
+    "journal": {
+      // Maximum number of entries shown on the Journal landing page. Without it the page shows them all.
+      "recentEntries": 49,
+      "description": {
+        "en": "An ongoing journal by a fictional photographer",
+        "zh": "虚构摄影师的工作日记"
+      }
     }
   }
 }
