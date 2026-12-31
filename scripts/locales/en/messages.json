@@ -3,7 +3,6 @@
   "new.badWritingTimestamp": "timestamp must use YYMMDD-HHMM, YYMMDD-HH:MM, YYYYMMDD-HHMM, or YYYYMMDD-HH:MM format.",
   "new.badSlug": "slug must use lowercase letters, numbers, and single hyphens.",
   "new.badLayout": "layout must be \"classic\" or \"photoessay\".",
-  "new.noTimeZone": "site.timezone is missing from {file}.",
   "new.noOffset": "could not calculate the UTC offset for {year}-{month}-{day} {hour}:{minute} in {timeZone}.",
   "new.exists": "bundle already exists: {destination}",
   "error": "Error: {message}",

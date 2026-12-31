@@ -1,7 +1,9 @@
 // JSON with comments as someone types it: read as far as it goes, and told apart when it is broken.
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { createScanner, findNodeAtLocation, parse, parseTree, SyntaxKind } from 'jsonc-parser';
 import { unlessMissing } from '../../src/lib/file-store.mjs';
+import { siteConfigFile } from '../../src/lib/site-schema.mjs';
 
 /** The value of what was typed, as far as it can be read. */
 export const parseTyped = (source) => parse(source, undefined, { allowTrailingComma: true });
@@ -18,6 +20,9 @@ export const readJsonc = async (file) => {
 	const source = await unlessMissing(readFile(file, 'utf8'));
 	return source ? parseTyped(source) ?? {} : {};
 };
+
+/** The configuration of the site in `root` as it is saved, which can be broken: it has passed no check. */
+export const readSite = (root) => readJsonc(path.join(root, siteConfigFile));
 
 // The comma belongs to the position. A comment after it on the same line describes the
 // preceding value, while a separate introductory line belongs to the following value.

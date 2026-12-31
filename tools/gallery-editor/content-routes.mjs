@@ -9,7 +9,7 @@ import { bundleDirectory, contentRoot, contentTypes, validContentId } from './bu
 import { EditorError } from './errors.mjs';
 import { readBody, sendJson } from './http.mjs';
 import { decodeImage, imagePattern, imageSizes, sendImageFile, validImageName } from './images.mjs';
-import { readJsonc } from './jsonc-source.mjs';
+import { readSite } from './jsonc-source.mjs';
 import { listTags } from './tags.mjs';
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -104,7 +104,7 @@ export class ContentRoutes {
 	}
 
 	async #readTimeZone() {
-		return (await readJsonc(path.join(this.#root, 'content/site.config.jsonc'))).site?.timezone;
+		return (await readSite(this.#root)).site?.timezone;
 	}
 
 	async #renameContentBundle(type, id, newId) {

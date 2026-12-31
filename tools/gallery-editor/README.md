@@ -678,8 +678,8 @@ editable even when their public links and previews are unavailable.
 
 The source shows the ordered `navigation` array. Without the field, every section is available in
 the default order. An empty list closes every section, except that the blog home page still
-publishes the articles. The editor checks hand-written names, duplicates and the home page settings
-before saving. The Editor checks the saved configuration and the current server when
+publishes the articles. The editor checks the whole site configuration
+before saving, by the rules of the build, and names the first setting that is wrong. The Editor checks the saved configuration and the current server when
 you enter a workspace or refocus the tab. A disabled workspace keeps its files but loses the
 link to the public page. With the blog home page, Writing keeps its article pages and links when
 its switch is off: the home page lists the articles instead. A section published since the server

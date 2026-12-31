@@ -3,6 +3,7 @@ import test from 'node:test';
 import { needsChrome, openPage } from '../../../scripts/test-chrome.mjs';
 import { readSource, repositoryFiles, valueNames } from '../../../scripts/source-rules.mjs';
 import { provenanceValues } from '../../../src/lib/provenance.mjs';
+import { siteProblemCodes } from '../../../src/lib/site-schema.mjs';
 import { startEditor } from './harness.mjs';
 
 const read = (file) => readSource(`tools/gallery-editor/${file}`);
@@ -30,11 +31,11 @@ const lookups = [...page.matchAll(/\btext\(([^()`]*?)(?:,\s*\{((?:[^{}]|\{[^{}]*
 	.map(([, choice, values = '']) => ({ names: valueNames(values), keys: [...choice.replace(/[=!]==\s*'[^']*'/g, '').matchAll(/'([^']+)'/g)].map(([, key]) => key) }))
 	.filter(({ keys }) => keys.length > 0);
 /** Each refusal and notice of the server: its code, and the names of the values that come with it. */
-const refusals = [server, store].flatMap((source) => [...source.matchAll(/(?:EditorError\(\d+, |refusal\(|\{ code: )(['`])([a-z$][^'`]*)\1([^;]*);/g)])
+const refusals = [...siteProblemCodes.map((code) => ({ code, names: ['path', 'choices'] })), ...[server, store].flatMap((source) => [...source.matchAll(/(?:EditorError\(\d+, |refusal\(|\{ code: )(['`])([a-z$][^'`]*)\1([^;]*);/g)])
 	.flatMap(([, , code, rest]) => {
 		const names = valueNames(rest.match(/,\s*(?:values: )?\{((?:[^{}]|\{[^{}]*\})*)\}[\s})]*$/)?.[1] ?? '');
 		return (code.includes('${type}') ? ['writing', 'journal'] : ['']).map((type) => ({ code: code.replace('${type}', type), names }));
-	});
+	})];
 
 test('every text the page and the server name is in the catalog, with its values', () => {
 	assert.ok(lookups.length > 300 && refusals.length > 40, `${lookups.length} lookups, ${refusals.length} refusals`);

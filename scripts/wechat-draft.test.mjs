@@ -7,6 +7,7 @@ import process from 'node:process';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import { siteConfig, siteConfigText } from './test-site.mjs';
 
 const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -19,7 +20,7 @@ test('reads the default author when it is needed, and reports a broken site conf
 		await rm(root, { recursive: true, force: true });
 	});
 	for (const directory of ['scripts', 'src/lib', 'content']) await mkdir(path.join(root, directory), { recursive: true });
-	for (const file of ['package.json', 'packages/wechat-publisher', 'scripts/wechat-draft.mjs', 'scripts/locale.mjs', 'scripts/locales', 'scripts/output.mjs', 'src/lib/file-store.mjs', 'src/lib/jsonc.mjs', 'src/lib/texts.mjs']) {
+	for (const file of ['package.json', 'packages/wechat-publisher', 'scripts/wechat-draft.mjs', 'scripts/locale.mjs', 'scripts/locales', 'scripts/output.mjs', 'src/lib/file-store.mjs', 'src/lib/homepage.mjs', 'src/lib/jsonc.mjs', 'src/lib/navigation.mjs', 'src/lib/provenance.mjs', 'src/lib/site-schema.mjs', 'src/lib/texts.mjs', 'src/lib/zoned-time.mjs']) {
 		await cp(path.join(repository, file), path.join(root, file), { recursive: true });
 	}
 	await symlink(path.join(repository, 'node_modules'), path.join(root, 'node_modules'));
@@ -31,7 +32,7 @@ test('reads the default author when it is needed, and reports a broken site conf
 	assert.equal(defaultAuthor(root), 'alice');
 	delete process.env.WECHAT_AUTHOR;
 	assert.throws(() => defaultAuthor(root), /Invalid JSONC in content\/site\.config\.jsonc/);
-	await configure('{ "site": { "name": "Renamed", }, }');
+	await configure(siteConfigText({ site: { ...siteConfig().site, name: 'Renamed' } }));
 	assert.equal(defaultAuthor(root), 'Renamed');
 });
 

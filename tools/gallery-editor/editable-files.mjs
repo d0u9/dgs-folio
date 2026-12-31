@@ -4,6 +4,7 @@ import path from 'node:path';
 import { unlessMissing } from '../../src/lib/file-store.mjs';
 import { frontmatterField } from '../../src/lib/frontmatter.mjs';
 import { projectAddress, slugOf } from '../../src/lib/page-address.mjs';
+import { siteConfigFile } from '../../src/lib/site-schema.mjs';
 import { readJsonc } from './jsonc-source.mjs';
 
 // Everything the Editor offers is discovered from content/, so adding a Collection bundle or a
@@ -65,7 +66,7 @@ export const findGalleries = async (root) => [...await findCollections(root), ..
 /** The configuration files below `root`, as they are now. */
 export const findConfigFiles = async (root) => [
 	// `kind` says how the page groups and describes a file; `name` is what its owner is called.
-	{ id: 'site', kind: 'site', path: 'content/site.config.jsonc' },
+	{ id: 'site', kind: 'site', path: siteConfigFile },
 	{ id: 'about-zh', kind: 'about', language: 'zh', path: 'content/about/about.zh.json' },
 	{ id: 'about-en', kind: 'about', language: 'en', path: 'content/about/about.en.json' },
 	...await findProjectConfigs(root, await findProjectDirectories(root)),

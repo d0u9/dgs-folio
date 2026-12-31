@@ -10,7 +10,7 @@ import { inBothLanguages } from '../../../lib/language-routes.mjs';
 export const getStaticPaths = inBothLanguages();
 
 const entries = await recentJournal();
-const RECENT_LIMIT = siteConfig.journal.recentEntries;
+const RECENT_LIMIT = siteConfig.journal?.recentEntries ?? entries.length;
 const recentEntries = entries.slice(0, RECENT_LIMIT);
 const years = getJournalYears(entries);
 const { lang } = Astro.props;

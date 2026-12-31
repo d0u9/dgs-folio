@@ -5,10 +5,10 @@ import { applyEdits, modify } from 'jsonc-parser';
 import { unlessMissing, versionOf } from '../../src/lib/file-store.mjs';
 import { findConfigFiles } from './editable-files.mjs';
 import { resolveNavigation, validNavigation } from '../../src/lib/navigation.mjs';
-import { homeLayoutNames, homepageProblem } from '../../src/lib/homepage.mjs';
+import { siteProblems } from '../../src/lib/site-schema.mjs';
 import { EditorError } from './errors.mjs';
 import { readBody, sendJson } from './http.mjs';
-import { editSectionList, jsoncErrors, parseTyped, readJsonc } from './jsonc-source.mjs';
+import { editSectionList, jsoncErrors, parseTyped, readSite } from './jsonc-source.mjs';
 
 // Config files are hand-maintained and not uniformly indented, so a value the form inserts follows
 // whatever the file already uses rather than reformatting it.
@@ -19,13 +19,8 @@ const indentationOf = (source) => {
 
 /** Refuses a site configuration that would stop the build. */
 const checkSite = (site) => {
-	if (!site || Array.isArray(site) || typeof site !== 'object' || !validNavigation(site.navigation)) {
-		throw new EditorError(400, 'invalid-navigation', 'Invalid navigation in site.config.jsonc');
-	}
-	const problem = homepageProblem(site.homepage);
-	if (problem === 'homepage') throw new EditorError(400, 'invalid-homepage', 'homepage in site.config.jsonc is not an object');
-	if (problem === 'layout') throw new EditorError(400, 'invalid-home-layout', 'Invalid homepage.layout in site.config.jsonc', { layouts: homeLayoutNames.join(', ') });
-	if (problem === 'recentWriting') throw new EditorError(400, 'invalid-recent-writing', 'Invalid homepage.recentWriting in site.config.jsonc');
+	const [problem] = siteProblems(site);
+	if (problem) throw new EditorError(400, problem.code, problem.message, problem.values);
 };
 
 const templateFiles = ['writing', 'journal'].flatMap((type) => ['index', 'zh', 'en'].map((language) => ({
@@ -61,7 +56,7 @@ export class ConfigRoutes {
 	}
 
 	async #sections(response) {
-		const config = await readJsonc(path.join(this.#root, 'content/site.config.jsonc'));
+		const config = await readSite(this.#root);
 		checkSite(config);
 		return sendJson(response, 200, resolveNavigation(config).preview(this.#running));
 	}

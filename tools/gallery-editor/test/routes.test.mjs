@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
+import { siteConfig } from '../../../scripts/test-site.mjs';
 import { startEditor } from './harness.mjs';
 
 const bundle = 'content/writing/260101-first';
@@ -150,8 +151,8 @@ test('edits a config value in the buffer, keeping comments and the file on disk'
 	const { body } = await edit({ path: ['site', 'name'], value: 'Changed' });
 	assert.equal(body.source, source.replace('Example', 'Changed'));
 	assert.equal(body.value.site.name, 'Changed');
-	assert.deepEqual((await edit({ path: [] })).body.value, { site: { name: 'Example', timezone: 'Asia/Tokyo' } });
-	assert.deepEqual((await edit({ path: ['site', 'name'] })).body.value, { site: { timezone: 'Asia/Tokyo' } });
+	assert.deepEqual((await edit({ path: [] })).body.value, siteConfig());
+	assert.deepEqual((await edit({ path: ['site', 'name'] })).body.value, siteConfig({ site: { url: 'https://example.com', description: 'Invented.', timezone: 'Asia/Tokyo' } }));
 	assert.equal((await edit({ path: [], source: '{ broken' })).status, 400);
 	assert.equal((await edit({})).status, 400);
 	assert.equal(await editor.read('content/site.config.jsonc'), source);

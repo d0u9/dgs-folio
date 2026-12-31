@@ -41,12 +41,6 @@ test('every menu subset publishes exactly its own sections and shared tags', () 
 	}
 });
 
-test('a misspelled, repeated or malformed section list fails the build', () => {
-	for (const navigation of [[['about']], ['unknown'], ['about', 'about'], 'writing', null]) {
-		assert.throws(() => resolveNavigation({ navigation }), /navigation/);
-	}
-});
-
 test('the blog home page publishes the articles without a listing page or a menu entry', () => {
 	const homepage = { layout: 'blog' };
 	const menu = resolveNavigation({ navigation: ['about'], homepage });
@@ -58,7 +52,6 @@ test('the blog home page publishes the articles without a listing page or a menu
 	const both = resolveNavigation({ navigation: ['writing', 'about'], homepage });
 	assert.deepEqual(both.published, ['writing', 'about']);
 	assert.equal(publishes(both, '[...lang]/writing/index.astro'), true);
-	for (const layout of ['magazine', '', null, 1]) assert.throws(() => resolveNavigation({ homepage: { layout } }), /homepage[.]layout/);
 });
 
 test('a home page that needs sections the server lacks waits for a restart', () => {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { needsChrome, openPage } from '../../../scripts/test-chrome.mjs';
 import { readSource } from '../../../scripts/source-rules.mjs';
+import { siteConfig, siteConfigText } from '../../../scripts/test-site.mjs';
 import { resolveNavigation } from '../../../src/lib/navigation.mjs';
 import { startEditor } from './harness.mjs';
 import { allowHolding } from './hold.mjs';
@@ -30,8 +31,8 @@ const extra = {
 };
 
 /** The configuration workspace. `field(path)` finds a setting by the names of its groups. */
-const openConfig = async (t, navigation) => {
-	const editor = await startEditor(t, { extra, navigation });
+const openConfig = async (t, { navigation, source: text = source } = {}) => {
+	const editor = await startEditor(t, { extra: { ...extra, [file]: text }, navigation });
 	const evaluate = await openPage(t, `${editor.origin}/config`);
 	await evaluate(async () => {
 		window.find = (name) => document.querySelector(`#config-${name}`);
@@ -205,12 +206,15 @@ test('saves with the button and the keyboard, and refuses what is broken or chan
 		return [find('message').textContent, find('source-note').textContent, leaving()];
 	}, value, button);
 	const saved = [message('saved', { path: file }), '', false];
-	assert.deepEqual(await save('{ "a": 1 }\n', true), saved);
-	assert.deepEqual(await save('{ "a": 2 }\n', false), saved);
-	assert.equal(await editor.read(file), '{ "a": 2 }\n');
+	const [first, second] = [['about'], ['writing']].map((navigation) => siteConfigText({ navigation }));
+	assert.deepEqual(await save(first, true), saved);
+	assert.deepEqual(await save(second, false), saved);
+	assert.equal(await editor.read(file), second);
+	assert.deepEqual(await save(siteConfigText({ hompage: {} }), true), [message('setting-unknown', { path: 'hompage' }), messages.unsaved, true]);
+	assert.equal(await editor.read(file), second);
 	assert.deepEqual(await save('{\n"a": \n', true), [message('config-error-line', { line: 3 }), messages.unsaved, true]);
 	await editor.write(file, '{}\n');
-	assert.deepEqual(await save('{ "a": 3 }\n', true), [messages['stale-version'], messages.unsaved, true]);
+	assert.deepEqual(await save(first, true), [messages['stale-version'], messages.unsaved, true]);
 	assert.equal(await editor.read(file), '{}\n');
 });
 
@@ -270,8 +274,9 @@ test('hides, shows and resizes the text beside the form, and remembers the width
 test('keeps to the file that was asked for last, and answers belong to the file they were asked for', needsChrome, async (t) => {
 	const { editor, evaluate } = await openConfig(t);
 	await evaluate(allowHolding);
+	const typed = siteConfigText({ navigation: ['about'] });
 	const about = await editor.read('content/about/about.zh.json');
-	const page = await evaluate(async () => {
+	const page = await evaluate(async (typedSite) => {
 		const result = {};
 		const openAbout = async () => { answers.push(true); entries()[1].click(); await until(() => find('path').textContent.includes('about.zh')); };
 		let release = hold('id=about-zh');
@@ -287,7 +292,7 @@ test('keeps to the file that was asked for last, and answers belong to the file 
 		result.edited = [find('editor').value, find('message').textContent, leaving()];
 		entries()[0].click();
 		await until(() => find('path').textContent.includes('site.config'));
-		find('editor').value = '{ "a": 1 }\n';
+		find('editor').value = typedSite;
 		find('editor').dispatchEvent(new Event('input'));
 		release = hold('/api/config');
 		document.querySelector('#save-config').click();
@@ -300,16 +305,16 @@ test('keeps to the file that was asked for last, and answers belong to the file 
 		await until(() => find('message').textContent !== result.during[0]);
 		result.saved = find('message').textContent;
 		return result;
-	});
+	}, typed);
 	assert.deepEqual(page, {
 		back: [file, 'site'], edited: [about, '', false], during: [messages.unsaved, true],
 		saved: message('saved', { path: 'content/about/about.zh.json' }),
 	});
-	assert.deepEqual([await editor.read(file), await editor.read('content/about/about.zh.json')], ['{ "a": 1 }\n', '{ "b": 2 }\n']);
+	assert.deepEqual([await editor.read(file), await editor.read('content/about/about.zh.json')], [typed, '{ "b": 2 }\n']);
 });
 
 test('the site form orders sections, closes all and restores one without changing content', needsChrome, async (t) => {
-	const { editor, evaluate } = await openConfig(t);
+	const { editor, evaluate } = await openConfig(t, { source: siteConfigText().replace('{\n', '{\n  // Kept.\n') });
 	const result = await evaluate(async () => {
 		const panel = () => document.querySelector('.config-navigation');
 		const boxes = () => [...panel().querySelectorAll('input')];
@@ -342,9 +347,9 @@ test('the site form orders sections, closes all and restores one without changin
 });
 
 test('an open tab sees the restarted server and the intersection of saved and live routes', needsChrome, async (t) => {
-	const { editor, evaluate } = await openConfig(t, resolveNavigation({ navigation: ['writing'] }));
+	const { editor, evaluate } = await openConfig(t, { navigation: resolveNavigation({ navigation: ['writing'] }) });
 	const file = (await editor.get('/api/config?id=site')).body;
-	const saved = await editor.post('/api/config', { ...file, source: '{"navigation":["journal"]}' });
+	const saved = await editor.post('/api/config', { ...file, source: siteConfigText({ navigation: ['journal'] }) });
 	assert.equal(saved.status, 200);
 	assert.equal(saved.body.restart, true);
 	const state = () => evaluate(async () => {
@@ -359,21 +364,21 @@ test('an open tab sees the restarted server and the intersection of saved and li
 test('an answer from the form cannot replace newer source or undo a save', needsChrome, async (t) => {
 	const { editor, evaluate } = await openConfig(t);
 	await evaluate(allowHolding);
-	const typed = await evaluate(async () => {
+	const expected = siteConfigText({ navigation: ['about'], site: { ...siteConfig().site, description: 'My draft' } });
+	const typed = await evaluate(async (draft) => {
 		const release = hold('/api/config/edit');
 		const check = document.querySelector('.config-navigation input[value="writing"]');
 		check.click();
 		await until(() => check.closest('.config-navigation').hasAttribute('aria-busy'));
 		const source = find('editor');
-		source.value = '{ "navigation": ["about"], "note": "My draft" }';
+		source.value = draft;
 		source.dispatchEvent(new Event('input'));
 		source.dispatchEvent(new Event('change'));
 		document.querySelector('#save-config').click();
 		await release();
 		await until(() => find('message').textContent.includes('site.config.jsonc'));
 		return [source.value, leaving(), [...document.querySelectorAll('.config-navigation input:checked')].map((box) => box.value)];
-	});
-	const expected = '{ "navigation": ["about"], "note": "My draft" }';
+	}, expected);
 	assert.deepEqual(typed, [expected, false, ['about']]);
 	assert.equal(await editor.read(file), expected);
 });

@@ -5,15 +5,14 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { FileStore } from '../src/lib/file-store.mjs';
-import { parseJsonc } from '../src/lib/jsonc.mjs';
 import { newBundle } from '../src/lib/new-bundle.mjs';
+import { parseSiteConfig, siteConfigFile } from '../src/lib/site-schema.mjs';
 import { timeAt, timeFromClock } from '../src/lib/zoned-time.mjs';
 import { text } from './locale.mjs';
 import { print, printFailure } from './output.mjs';
 
 // The site, which is where its author runs the command.
 const root = process.cwd();
-const configFile = 'content/site.config.jsonc';
 
 const writingSteps = ({ layout }) => text('new-writing-steps', {
 	layout,
@@ -44,11 +43,7 @@ const kinds = {
 	writing: { label: 'Writing', counts: [1, 2, 3], help: 'new-writing-help', steps: writingSteps, read: readWritingArguments },
 };
 
-const readTimeZone = async () => {
-	const timeZone = parseJsonc(await readFile(path.join(root, configFile), 'utf8'), configFile)?.site?.timezone;
-	if (!timeZone) throw new Error(text('new.noTimeZone', { file: configFile }));
-	return timeZone;
-};
+const readTimeZone = async () => parseSiteConfig(await readFile(path.join(root, siteConfigFile), 'utf8')).site.timezone;
 
 const readTime = (timeZone, clock) => {
 	if (!clock) return { ...timeAt(timeZone), second: '00' };

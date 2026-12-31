@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { needsChrome, openPage } from '../../../scripts/test-chrome.mjs';
 import { readSource } from '../../../scripts/source-rules.mjs';
+import { siteConfigText } from '../../../scripts/test-site.mjs';
 import { startEditor } from './harness.mjs';
 import { allowHolding } from './hold.mjs';
 
@@ -527,10 +528,10 @@ test('saves, deletes and uploads in the gallery it was asked to, whichever is op
 });
 
 test('the singular project workspace follows the projects section', needsChrome, async (t) => {
-	const files = { 'content/site.config.jsonc': '{"navigation":["projects"]}' };
+	const files = { 'content/site.config.jsonc': siteConfigText({ navigation: ['projects'] }) };
 	const { editor, evaluate } = await openGallery(t, { files, address: '/project/projects/road' });
 	const file = (await editor.get('/api/config?id=site')).body;
-	assert.equal((await editor.post('/api/config', { ...file, source: '{"navigation":[]}' })).status, 200);
+	assert.equal((await editor.post('/api/config', { ...file, source: siteConfigText({ navigation: [] }) })).status, 200);
 	await evaluate(allowHolding);
 	const states = await evaluate(async () => {
 		const view = find('#gallery-view');
@@ -546,6 +547,6 @@ test('the singular project workspace follows the projects section', needsChrome,
 });
 
 test('a disabled Collection still opens in the editor without a public gallery link', needsChrome, async (t) => {
-	const { evaluate } = await openGallery(t, { files: { 'content/site.config.jsonc': '{"navigation":[]}' } });
+	const { evaluate } = await openGallery(t, { files: { 'content/site.config.jsonc': siteConfigText({ navigation: [] }) } });
 	assert.equal(await evaluate(() => document.querySelector('#gallery-view').hidden), true);
 });

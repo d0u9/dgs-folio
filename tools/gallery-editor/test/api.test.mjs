@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import { homepageProblems } from '../../../src/lib/homepage.mjs';
+import { siteConfigText } from '../../../scripts/test-site.mjs';
 import { startEditor } from './harness.mjs';
 
 const item = '/api/content/item?type=writing&id=260101-first';
@@ -100,13 +100,13 @@ test('saves a config file and a template, and refuses JSON that does not parse',
 	const config = (await editor.get('/api/config?id=site')).body;
 	assert.equal((await editor.post('/api/config', { ...config, source: '{ broken' })).status, 400);
 	for (const navigation of [['writing', 'writing'], ['unknown'], false, null]) {
-		const result = await editor.post('/api/config', { ...config, source: JSON.stringify({ navigation }) });
+		const result = await editor.post('/api/config', { ...config, source: siteConfigText({ navigation }) });
 		assert.equal(result.status, 400);
 		assert.equal(result.body.code, 'invalid-navigation');
 	}
 	assert.equal(await editor.read('content/site.config.jsonc'), config.source);
-	assert.equal((await editor.post('/api/config', { ...config, source: '{}\n' })).status, 200);
-	assert.equal(await editor.read('content/site.config.jsonc'), '{}\n');
+	assert.equal((await editor.post('/api/config', { ...config, source: siteConfigText() })).status, 200);
+	assert.equal(await editor.read('content/site.config.jsonc'), siteConfigText());
 	const template = (await editor.get('/api/template?id=writing-en')).body;
 	assert.equal((await editor.post('/api/template', { ...template, source: 'Changed\n' })).status, 200);
 	assert.equal(await editor.read('templates/writing/en.md'), 'Changed\n');
@@ -166,16 +166,17 @@ test('turning a last section on or off keeps comments in a single line list', as
 	assert.match(more.source, /first.*intro/);
 });
 
-test('refuses every home page setting that would stop the build, on saving and on reading', async (t) => {
-	const wrong = { homepage: 'blog', layout: { layout: 'magazine' }, recentWriting: { recentWriting: 0 } };
-	const codes = { homepage: 'invalid-homepage', layout: 'invalid-home-layout', recentWriting: 'invalid-recent-writing' };
-	assert.deepEqual(Object.keys(wrong), homepageProblems);
-	for (const problem of homepageProblems) {
-		const source = JSON.stringify({ homepage: wrong[problem] });
+test('refuses a site configuration that would stop the build, on saving and on reading', async (t) => {
+	for (const [changes, code, path] of [
+		[{ homepage: { layout: 'magazine' } }, 'setting-choice', 'homepage.layout'],
+		[{ homepage: { recentWriting: 0 } }, 'setting-not-count', 'homepage.recentWriting'],
+		[{ hompage: {} }, 'setting-unknown', 'hompage'],
+	]) {
+		const source = siteConfigText(changes);
 		const editor = await startEditor(t, { extra: { 'content/site.config.jsonc': source } });
 		const config = (await editor.get('/api/config?id=site')).body;
 		for (const result of [await editor.post('/api/config', { ...config, source }), await editor.get('/api/sections')]) {
-			assert.deepEqual([result.status, result.body.code], [400, codes[problem]]);
+			assert.deepEqual([result.status, result.body.code, result.body.values.path], [400, code, path]);
 		}
 	}
 });

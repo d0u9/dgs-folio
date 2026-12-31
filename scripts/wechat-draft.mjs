@@ -18,15 +18,14 @@ import { findCover } from '#wechat-publisher/bundle';
 import { parseFrontmatter, renderForWechat } from '#wechat-publisher/markdown';
 import { checkDraft, saveDraft } from '#wechat-publisher/publish';
 import { unlessMissing } from '../src/lib/file-store.mjs';
-import { parseJsonc } from '../src/lib/jsonc.mjs';
+import { parseSiteConfig, siteConfigFile } from '../src/lib/site-schema.mjs';
 import { text } from './locale.mjs';
 import { print, printFailure } from './output.mjs';
 
-const siteConfig = 'content/site.config.jsonc';
 
 // The last-resort author name. Read from the site config so this adapter carries no name of its
 // own, and only when it is needed, so a broken file stops nobody who names an author.
-const siteName = (root) => parseJsonc(readFileSync(join(root, siteConfig), 'utf8'), siteConfig)?.site?.name ?? '';
+const siteName = (root) => parseSiteConfig(readFileSync(join(root, siteConfigFile), 'utf8')).site.name;
 
 /**
  * The author shown on a draft, when the caller has not chosen one. WECHAT_AUTHOR in .env sets the

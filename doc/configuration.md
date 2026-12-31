@@ -4,6 +4,10 @@ This document explains what belongs in the configuration files. They are JSONC, 
 comments are allowed. Keep the existing key names and `schemaVersion`, and fill in values as
 described here.
 
+The build, the development server, the commands and the Editor check `content/site.config.jsonc` by the same
+rules. A misspelled name or a value of the wrong kind is refused with the name of the setting. When the
+development server does not start for that reason, `mise run content:edit` still opens the Editor to repair it.
+
 ## Site-wide configuration
 
 File: `content/site.config.jsonc`

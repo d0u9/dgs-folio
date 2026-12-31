@@ -26,11 +26,10 @@ const sameSections = (one, other) => new Set(one).symmetricDifference(new Set(ot
 
 /**
  * Two questions about a section: `includes` tells whether it has a listing page and a place in the menu,
- * `publishes` whether its content has pages at all.
+ * `publishes` whether its content has pages at all. The configuration has passed src/lib/site-schema.mjs.
  * @param {NavigationConfig} config
  */
 export function resolveNavigation({ navigation = sectionNames, homepage }) {
-	if (!validNavigation(navigation)) throw new Error(`navigation must list each section at most once. Choose from ${sectionNames.join(', ')}.`);
 	const { layout, index } = resolveHomepage(homepage);
 	const enabled = new Set(navigation);
 	const sections = Object.freeze([...enabled]);

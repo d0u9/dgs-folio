@@ -12,7 +12,7 @@ const { lang } = Astro.props;
 const isChinese = lang === 'zh';
 const t = textsFor(lang);
 const content = await aboutContent(lang);
-const emailParts = siteConfig.contact.email.split('@');
+const emailParts = (siteConfig.contact?.email ?? '').split('@');
 const hasEmail = emailParts.length === 2 && emailParts.every(Boolean);
 ---
 

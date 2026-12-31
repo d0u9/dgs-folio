@@ -164,7 +164,7 @@ test('the blog home page stands in for a Writing section that is left out', asyn
 test('the build refuses an unknown home page', async (t) => {
 	const root = await fixture(t);
 	await assert.rejects(build(root, 'about', { homepage: { layout: 'magazine' } }), (error) => {
-		assert.match(error.stderr, /Unknown homepage[.]layout "magazine" .* Choose from photography, blog/);
+		assert.match(error.stderr, /homepage[.]layout must be one of photography, blog/);
 		return true;
 	});
 });
@@ -172,7 +172,7 @@ test('the build refuses an unknown home page', async (t) => {
 test('the build refuses a blog home page without room for an article', async (t) => {
 	const root = await fixture(t);
 	await assert.rejects(build(root, 'writing', { homepage: { layout: 'blog', recentWriting: 0 } }), (error) => {
-		assert.match(error.stderr, /homepage[.]recentWriting .* whole number of at least 1/);
+		assert.match(error.stderr, /homepage[.]recentWriting must be a whole number of at least 1/);
 		return true;
 	});
 });

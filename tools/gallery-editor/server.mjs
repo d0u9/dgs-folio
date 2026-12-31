@@ -11,7 +11,7 @@ import { GalleryRoutes } from './gallery-routes.mjs';
 import { createGit } from './git.mjs';
 import { GitRoutes } from './git-routes.mjs';
 import { requireLocalRequest, sendJson } from './http.mjs';
-import { readJsonc } from './jsonc-source.mjs';
+import { readSite } from './jsonc-source.mjs';
 import { createLog, faultFields, isFault, toStandardError } from './log.mjs';
 import { WechatRoutes } from './wechat-routes.mjs';
 
@@ -39,7 +39,7 @@ const createRoutes = (root, navigation) => {
 
 const escapeHtml = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const sendAsset = async (response, asset, { mount, root }) => {
-	const config = asset === 'index.html' ? await readJsonc(path.join(root, 'content/site.config.jsonc')) : undefined;
+	const config = asset === 'index.html' ? await readSite(root) : undefined;
 	const values = { logLevel, siteName: escapeHtml(config?.site?.name ?? '') };
 	// Entry URLs sit below the mount, so the page needs an explicit base for `app.js`,
 	// `style.css`, and the API paths the script derives from it.

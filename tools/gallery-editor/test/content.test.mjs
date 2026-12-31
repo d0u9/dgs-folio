@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveNavigation } from '../../../src/lib/navigation.mjs';
 import { needsChrome } from '../../../scripts/test-chrome.mjs';
+import { siteConfigText } from '../../../scripts/test-site.mjs';
 import { entry, files, message, messages, openContent, second } from './content-page.mjs';
 import { allowHolding } from './hold.mjs';
 
@@ -309,7 +310,7 @@ test('saves and uploads in the entry it was asked to, whichever is open by then'
 });
 
 test('an unpublished workspace keeps the files editable without public or preview links', needsChrome, async (t) => {
-	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': '{"navigation":["about"]}' });
+	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': siteConfigText({ navigation: ['about'] }) });
 	const result = await evaluate(async () => {
 		const state = () => [find('#content-view').hidden, find('#content-preview').hidden, find('#content-view-note').textContent];
 		const views = [state()];
@@ -322,15 +323,15 @@ test('an unpublished workspace keeps the files editable without public or previe
 });
 
 test('a wrong site configuration is named, not taken for a section that is off', needsChrome, async (t) => {
-	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': '{"homepage":{"recentWriting":0}}' });
+	const { evaluate } = await openContent(t, '/writing', { 'content/site.config.jsonc': siteConfigText({ homepage: { recentWriting: 0 } }) });
 	const shown = await evaluate(() => [find('#content-view').hidden, find('#content-view-note').hidden, find('#content-view-note').textContent]);
-	assert.deepEqual(shown, [true, false, messages['invalid-recent-writing']]);
+	assert.deepEqual(shown, [true, false, message('setting-not-count', { path: 'homepage.recentWriting' })]);
 });
 
 test('a second editor can turn off links without reloading the first or losing a draft', needsChrome, async (t) => {
 	const { editor, evaluate } = await openContent(t, '/writing', {}, resolveNavigation({ navigation: ['writing'] }));
 	const file = (await editor.get('/api/config?id=site')).body;
-	const save = (navigation, version) => editor.post('/api/config', { id: 'site', version, source: JSON.stringify({ navigation }) });
+	const save = (navigation, version) => editor.post('/api/config', { id: 'site', version, source: siteConfigText({ navigation }) });
 	await evaluate(allowHolding);
 	const set = async (off) => evaluate(async (hidden) => {
 		const link = find('#content-view');

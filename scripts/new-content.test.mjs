@@ -6,17 +6,18 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { siteConfig, siteConfigText } from './test-site.mjs';
 
 const run = promisify(execFile);
 const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** An invented site: its configuration and the templates of the example. */
-const setUp = async (t, config = '{ "site": { "timezone": "Australia/Sydney" } }\n') => {
+const setUp = async (t, timezone = 'Australia/Sydney') => {
 	const root = await mkdtemp(path.join(tmpdir(), 'new-content-test-'));
 	t.after(() => rm(root, { recursive: true, force: true }));
 	await cp(path.join(repository, 'example/templates'), path.join(root, 'templates'), { recursive: true });
 	await mkdir(path.join(root, 'content'));
-	await writeFile(path.join(root, 'content/site.config.jsonc'), config);
+	await writeFile(path.join(root, 'content/site.config.jsonc'), siteConfigText({ site: { ...siteConfig().site, timezone } }));
 	return root;
 };
 const read = (root, file) => readFile(path.join(root, file), 'utf8');
@@ -25,7 +26,7 @@ const execute = (root, [name, ...args]) => run(script(name), args, { cwd: root }
 const commands = [['new-journal', '260102-0304'], ['new-writing', 'second', '260102-0304']];
 
 test('writes the offset of the time zone the site is configured with', async (t) => {
-	const root = await setUp(t, '{ "site": { "timezone": "Asia/Tokyo" } }\n');
+	const root = await setUp(t, 'Asia/Tokyo');
 	for (const [name, ...args] of commands) await execute(root, [name, ...args]);
 	for (const bundle of ['journal/2026/260102-0304', 'writing/260102-second']) {
 		assert.match(await readFile(path.join(root, 'content', bundle, 'index.md'), 'utf8'), /^date: 2026-01-02T03:04:00\+09:00$/m);
@@ -33,9 +34,9 @@ test('writes the offset of the time zone the site is configured with', async (t)
 });
 
 test('creates nothing when the site has no time zone', async (t) => {
-	const root = await setUp(t, '{ "site": {} }\n');
+	const root = await setUp(t, null);
 	for (const [name, ...args] of commands) {
-		await assert.rejects(execute(root, [name, ...args]), { code: 1, stderr: /site\.timezone is missing/ });
+		await assert.rejects(execute(root, [name, ...args]), { code: 1, stderr: /site\.timezone must be text/ });
 	}
 	assert.deepEqual(await readdir(path.join(root, 'content')), ['site.config.jsonc']);
 });

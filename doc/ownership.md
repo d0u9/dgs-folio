@@ -11,7 +11,8 @@ when one of them no longer exists, so a row moves in the change that moves its o
 
 | To | Use | Not |
 | --- | --- | --- |
-| read the site's configuration | `src/lib/site-config.ts` | a second import of `content/site.config.jsonc` in `src/` |
+| say what the site's configuration may hold, or refuse one | `src/lib/site-schema.mjs` `parseSiteConfig` `siteProblems` `siteConfigFile` | a check, a type or the path of the file at the caller |
+| read the site's configuration in `src/` | `src/lib/site-config.ts` | a second import of `content/site.config.jsonc` in `src/` |
 | read the configuration before Astro loads pages and collections | `src/lib/build-config.mjs` `buildConfig` | independent configuration reads in the two entry points |
 | decide which sections to publish, which have a listing page, and in what order | `src/lib/navigation.mjs` `resolveNavigation` | separate switches for routes and links |
 | read a JSONC file | `src/lib/jsonc.mjs` `parseJsonc` | removing the comments by hand |
@@ -33,7 +34,7 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | get the entry of a section for a home page | `src/lib/home.ts` `homeFeatures` | a query of the section in a home page |
 | link to the list of articles | `src/lib/writing.ts` `writingIndexHref` | `/writing/`, which a site with the blog home page can lack |
 | choose the home page of a site | `src/components/home-layouts.ts` `HomePage` | a test of `homepage.layout` in a page |
-| read or check the home page settings, defaults included | `src/lib/homepage.mjs` `resolveHomepage` `homepageProblem` | a default or a check at the caller |
+| fill in the home page settings a site leaves out | `src/lib/homepage.mjs` `resolveHomepage` | a default at the caller |
 | list the links in the main menu | `src/lib/navigation-links.ts` `navigationLinks` | a separate menu on a page |
 | build the address of a page | `src/lib/page-address.mjs` | a path joined in a page or in the Editor |
 | find the public name of an essay | `src/lib/writing-slug.mjs` `writingSlug` | the directory name |

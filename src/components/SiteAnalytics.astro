@@ -6,7 +6,7 @@
 // Several services can run at once -- a Western one and a Chinese one is the ordinary case here --
 // so this reads a list, not a single choice, and each entry is independent of the others.
 import siteConfig from '../lib/site-config';
-import type { AnalyticsProvider } from '../lib/site-config';
+import type { AnalyticsProvider } from '../lib/site-schema.mjs';
 
 /** One rendered tag: the script itself, plus whatever the service needs defined around it. */
 type Tag = { src: string; attrs: Record<string, string | boolean>; before?: string; after?: string };
