@@ -15,9 +15,10 @@ const executable = [
 /** Options for a test that needs a browser: it is skipped, visibly, where there is none. */
 export const needsChrome = { skip: executable ? false : 'Chrome was not found; set CHROME_PATH', timeout: 60_000 };
 
-// Chrome writes the port it chose into its profile once it listens.
+// Chrome writes the port it chose into its profile once it listens. The first start on a busy machine can take
+// longer than ten seconds.
 const readPort = async (profile) => {
-	for (let attempt = 0; attempt < 200; attempt += 1) {
+	for (let attempt = 0; attempt < 600; attempt += 1) {
 		const port = (await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0];
 		if (port) return port;
 		await sleep(50);
