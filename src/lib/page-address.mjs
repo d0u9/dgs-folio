@@ -11,6 +11,12 @@ export const writingAddress = (slug, lang) => `${languagePrefix(lang)}/writing/$
 
 export const writingArchiveAddress = (lang) => `${sectionAddress('writing', lang)}archive/`;
 
+/** Everything below this address belongs to the examples of Writing, not to the site. */
+export const demosAddress = '/demos/';
+
+/** The page of an example. It has no language: both translations of an essay show the same one. */
+export const demoAddress = (slug, name) => `${demosAddress}${encodeURIComponent(slug)}/${name}/index.html`;
+
 /** Where a draft is shown while the development server runs. */
 export const writingPreviewAddress = (slug, lang) => `${languagePrefix(lang)}/writing/preview/${slug}/`;
 

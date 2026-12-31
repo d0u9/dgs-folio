@@ -23,7 +23,7 @@ const collection = defineCollection({
 });
 
 const writing = defineCollection({
-	loader: glob({ base: './content/writing', pattern: '**/index.md' }),
+	loader: glob({ base: './content/writing', pattern: ['**/index.md', '!**/demos/**'] }),
 	schema: ({ image }) => z.object({
 		date: z.coerce.date(),
 		// Public URL segment. `auto` takes the slug from the bundle directory name.

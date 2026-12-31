@@ -199,6 +199,9 @@ Beyond standard Markdown (GFM tables included), these `:::` blocks are available
 | `:::center{height=6rem}` | A centred line, optionally given breathing room |
 | `:::spacer{height=3rem}` | Vertical space |
 
+`::demo[Caption]{...}`, with two colons and alone on its line, stands for an interactive example on a
+website. WeChat runs no scripts, so the draft shows the caption as a paragraph in its place.
+
 ```markdown
 :::poem
 Wind through the birches,
@@ -283,7 +286,7 @@ Markdown ──▶ markdown.mjs ──▶ converter.mjs ──▶ publish.mjs �
 | File | Responsibility | Depends on | Entry point |
 | --- | --- | --- | --- |
 | `src/converter.mjs` | HTML to WeChat HTML — the core | **no imports at all** | `/converter` |
-| `src/blocks.mjs` | remark plugin for the `:::` blocks | nothing | `/blocks` |
+| `src/blocks.mjs` | remark plugin for the `:::` blocks and the caption of `::demo` | nothing | `/blocks` |
 | `src/markdown.mjs` | Markdown to HTML, frontmatter, reference checks | remark | `/markdown` |
 | `src/bundle.mjs` | Folder layout and cover lookup | — | `/bundle` |
 | `src/files.mjs` | Whether a file is there | nothing | — |

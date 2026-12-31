@@ -97,3 +97,8 @@ test('still recognises the ::: blocks after restoring inline directives', async 
 	const { html } = await renderMarkdown(':::poem\n发车 10:30\n:::\n');
 	assert.match(html, /<div class="essay-poem"><p>发车 10:30<\/p><\/div>/);
 });
+
+test('shows the caption of an interactive example in its place', async () => {
+	const { html } = await renderMarkdown('Before.\n\n::demo[Drag the *slider* at 10:30.]{src="wave" height="420px"}\n\nAfter.\n');
+	assert.equal(html, '<p>Before.</p>\n<p>Drag the <em>slider</em> at 10:30.</p>\n<p>After.</p>');
+});

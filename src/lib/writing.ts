@@ -5,6 +5,7 @@ import { bundleDirectory } from './bundle-directory';
 import { homeAddress, sectionAddress, writingAddress } from './page-address.mjs';
 import { navigation } from './site-config';
 import { imagesIn } from './photo-files.mjs';
+import { demoFiles } from './writing-demos.mjs';
 import { writingSlug } from './writing-slug.mjs';
 import { resolveTranslation } from './writing-translation.mjs';
 import type { Language } from './locale.mjs';
@@ -74,6 +75,14 @@ export const getWritingRoutes = (entries: CollectionEntry<'writing'>[]) => {
 export const getDraftPreviewRoutes = async () => (import.meta.env.DEV
 	? getWritingRoutes(await getCollection('writing', ({ data }) => data.draft))
 	: []);
+
+/** Every file of every example. Those of a draft are there for its preview, on the development server only. */
+export const getDemoRoutes = async () => {
+	const entries = await getCollection('writing', (entry) => import.meta.env.DEV || isPublished(entry));
+	return getWritingRoutes(entries).flatMap(({ params, props }) =>
+		demoFiles(`content/writing/${bundleDirectory(props.writing)}`)
+			.map(({ path, name }) => ({ params: { file: `${params.id}/${name}` }, props: { path } })));
+};
 
 export const sortWriting = (a: CollectionEntry<'writing'>, b: CollectionEntry<'writing'>) =>
 	b.data.date.valueOf() - a.data.date.valueOf() || getWritingSlug(b).localeCompare(getWritingSlug(a), 'en');

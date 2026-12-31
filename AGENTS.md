@@ -379,7 +379,7 @@ Read [doc/images.md](doc/images.md) before changing how a photograph is sized, l
 
 WeChat is an optional add-on. The same Markdown is rendered twice, by two renderers that share the
 `essay-*` class names and no code: `src/lib/remark-writing-blocks.mjs` with
-`src/styles/writing-blocks.css` for the web, `packages/wechat-publisher/` for WeChat. Never merge them. A
+`src/styles/writing-blocks.css` for the web, `packages/wechat-publisher/` for WeChat. `::demo` is `src/lib/remark-writing-demos.mjs` on the web and its caption in WeChat. Never merge them. A
 renamed class affects both; a layout fix belongs to one. `scripts/wechat-draft.mjs` finds the
 bundle, translation and cover, and hands over the Markdown.
 
@@ -422,6 +422,9 @@ GitHub runs all three after every push and for every pull request, `.github/work
 | The website's two catalogs hold the same texts, each in its own language, and no page writes one itself | `src/lib/locale.test.mjs` |
 | Every page of the website exists in both languages | `src/lib/locale.test.mjs` |
 | Every home page a site can choose is built and shows its content | `scripts/section-build.test.mjs` |
+| The examples of a published essay are built byte for byte, and none of a draft | `scripts/section-build.test.mjs` |
+| The development server lets the frame of an example reach only the files of examples | `src/lib/remark-writing-demos.test.mjs` |
+| `example/public/_headers` allows an example what its frame does | `src/lib/remark-writing-demos.test.mjs` |
 | The Editor's catalog holds every text its page and server name, and nothing unused | `tools/gallery-editor/test/locale.test.mjs` |
 | Commands print and refuse only with texts from their catalogs, and no text is unused | `scripts/locale.test.mjs` |
 | Photographs are sized in one place | `src/lib/images.test.mjs` |

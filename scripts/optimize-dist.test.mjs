@@ -15,6 +15,7 @@ const optimize = async (t, files) => {
 	const root = await mkdtemp(path.join(tmpdir(), 'optimize-dist-'));
 	t.after(() => rm(root, { recursive: true, force: true }));
 	await mkdir(path.join(root, 'dist/_astro'), { recursive: true });
+	await mkdir(path.join(root, 'dist/demos/essay/wave'), { recursive: true });
 	for (const [name, source] of Object.entries(files)) await writeFile(path.join(root, 'dist', name), source);
 	const run = promisify(execFile)(process.execPath, [script], { cwd: root });
 	return { run, dist: path.join(root, 'dist') };
@@ -35,6 +36,13 @@ test('drops unused images and keeps one copy of each duplicate', async (t) => {
 	const [first, second, third] = (await readFile(path.join(dist, 'index.html'), 'utf8')).match(/[abc]\.jpg/g);
 	assert.equal(first, second);
 	assert.equal(third, 'c.jpg');
+});
+
+test('leaves the examples of Writing as they are', async (t) => {
+	const files = { 'demos/essay/wave/index.html': '<img src="./a.png"> /_astro/theirs.js', 'demos/essay/wave/a.png': 'same', 'demos/essay/wave/b.png': 'same' };
+	const { run, dist } = await optimize(t, files);
+	await run;
+	for (const [name, source] of Object.entries(files)) assert.equal(await readFile(path.join(dist, name), 'utf8'), source);
 });
 
 test('fails when a page names an asset that was not built', async (t) => {

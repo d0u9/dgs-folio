@@ -119,6 +119,30 @@ test('the blog home page lists the latest articles, then the other sections', as
 	}
 });
 
+test('publishes the examples of an essay as they are, and none of a draft', async (t) => {
+	const root = await fixture(t);
+	const bundles = join(root, 'content/writing');
+	const essay = join(bundles, '260829-markdown-demo');
+	await mkdir(join(essay, 'demos/wave/images'));
+	await writeFile(join(essay, 'demos/wave/images/raw.png'), 'not an image to be processed');
+	await writeFile(join(essay, 'demos/wave/index.md'), 'Not an essay');
+	const draft = join(bundles, '260101-unfinished');
+	await cp(essay, draft, { recursive: true });
+	const index = await readFile(join(draft, 'index.md'), 'utf8');
+	await writeFile(join(draft, 'index.md'), index.replace('draft: false', 'draft: true').replace(/^urlSlug: .*$/m, 'urlSlug: auto'));
+	await build(root, 'writing');
+	const dist = join(root, 'dist');
+	assert.deepEqual(await readdir(join(dist, 'demos')), ['markdown-demo']);
+	for (const name of ['index.html', 'script.js', 'assets/dot.svg', 'images/raw.png']) {
+		assert.deepEqual(await readFile(join(dist, 'demos/markdown-demo/wave', name)), await readFile(join(essay, 'demos/wave', name)), name);
+	}
+	for (const prefix of ['', 'zh']) {
+		const page = await readFile(join(dist, prefix, 'writing/markdown-demo/index.html'), 'utf8');
+		assert.match(page, /<iframe src="\/demos\/markdown-demo\/wave\/index\.html"[^>]* sandbox="allow-scripts allow-forms"/);
+	}
+	assert.doesNotMatch(await readFile(join(dist, 'sitemap-0.xml'), 'utf8'), /demos/);
+});
+
 test('the blog home page stands in for a Writing section that is left out', async (t) => {
 	const root = await fixture(t);
 	await build(root, 'about', { homepage: { layout: 'blog', recentWriting: 2 } });

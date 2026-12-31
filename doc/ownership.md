@@ -37,6 +37,9 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | list the links in the main menu | `src/lib/navigation-links.ts` `navigationLinks` | a separate menu on a page |
 | build the address of a page | `src/lib/page-address.mjs` | a path joined in a page or in the Editor |
 | find the public name of an essay | `src/lib/writing-slug.mjs` `writingSlug` | the directory name |
+| list the files of an example in Writing, or read what one is | `src/lib/writing-demos.mjs` `demoFiles` `readDemo` | reading `demos/` in a page |
+| say what an example may do, or let its frame reach the development server | `src/lib/demo-server.mjs` `demoSandbox` `demoHeaders` `demosOnDevelopmentServer` | a `sandbox` or a header of its own |
+| tell in a remark plugin whether a file is in Writing, and the public name of its bundle | `src/lib/writing-bundle.mjs` `isInWriting` `bundleSlug` | resolving `content/writing` again |
 | make a page in both languages | `src/lib/language-routes.mjs` `inBothLanguages` | a second file below `src/pages/zh/` |
 | find the address of the other language | `src/lib/language-path.mjs` `languagePaths` | adding or cutting `/zh` |
 | decide which tags of an essay are public | `src/lib/published-tags.mjs` `publishedTags` | testing the prefix |

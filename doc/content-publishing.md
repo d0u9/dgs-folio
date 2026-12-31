@@ -800,6 +800,76 @@ not supported.
 
 Ordinary quotations still use Markdown's `>`, and section breaks use `---`.
 
+### Interactive examples
+
+A Classic Essay or a photoessay can hold an example that readers try out: a complete little website of
+HTML, CSS and JavaScript. Each has a directory of its own in the bundle, with an `index.html`:
+
+```text
+content/writing/260818-notes-on-printing/
+├── index.md
+├── en.md
+├── zh.md
+└── demos/
+    └── wave/
+        ├── index.html
+        ├── style.css
+        └── script.js
+```
+
+Put it into the text with two colons, alone on its line. The three colons set text; these two insert
+something:
+
+```md
+::demo[Drag the sliders and watch the wave.]{src="wave" height="420px"}
+```
+
+- The text in brackets is the caption. A screen reader names the example by it, and a WeChat draft shows
+  it in place of the example, because WeChat runs no scripts.
+- `src` is the name of the directory, in lowercase letters, numbers and single hyphens.
+- `height` is the height of the frame in pixels. Check it on a phone too.
+
+All three are required. A missing directory or a spelling that would not show the example makes the build fail with the file
+and line. The
+development server finds a file added to `demos/` once the essay is saved again.
+
+Hidden files and symbolic links are left out; the others are published as they are, at `/demos/<essay>/<example>/`; both languages can use the same
+one. Refer to them with relative addresses, such as `./style.css`, and keep libraries among them. Of an
+example made with a build tool, put only the result there, built for relative addresses (`base: './'` in
+Vite). The Editor does not show these files, but deletes and renames them with the bundle.
+
+The example runs in a frame of its own. Its styles and scripts do not touch the page, and it has no
+access to the page, cookies or `localStorage`. Forms work; dialogs such as `alert()`, new windows and
+downloads do not. Publish only examples you trust all the same.
+
+Modules (`<script type="module">`) and `fetch` need the host to send `Access-Control-Allow-Origin: *`
+for `/demos/`. On Cloudflare a file `public/_headers` does it:
+
+```text
+/demos/*
+  Access-Control-Allow-Origin: *
+  Content-Security-Policy: sandbox allow-scripts allow-forms
+```
+
+Browsers that support it, Chrome from version 154, can fit the frame to the example. The example then needs
+both of these. The first goes into the `<head>` of its `index.html`:
+
+```html
+<meta name="responsive-embedded-sizing" content="allow-origins=*">
+```
+
+The second goes into its script, and follows every later change of its height:
+
+```js
+if (window.parent !== window && 'requestResize' in window) {
+  document.documentElement.style.overflowY = 'hidden';
+  new ResizeObserver(() => window.requestResize()).observe(document.body);
+}
+```
+
+Every other browser uses `height`, and scrolls inside the frame when the example is higher.
+`example/content/writing/260829-markdown-demo/demos/wave/` is a complete one.
+
 ### Article layout
 
 Writing supports two layouts, always written explicitly in `index.md`:
@@ -882,6 +952,7 @@ Markdown source covers everything the website's Writing pages support:
 
 - the eight reusable blocks: `lead`, `epigraph`, `poem`, `aside`, `imgcap`, `compnote`, `center`,
   `spacer`;
+- an interactive example, `::demo`;
 - second- and third-level headings, ordinary and long paragraphs, bold, italics, inline code, and
   external links;
 - relative links to another bundle, ordinary quotations, ordered and unordered lists (nested ones

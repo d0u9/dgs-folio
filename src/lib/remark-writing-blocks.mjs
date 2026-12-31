@@ -76,10 +76,11 @@ const classifyCaptionLists = (node) => {
 	}
 };
 
-// This dialect has only `:::` blocks; there is no inline directive syntax. remark-directive still
+// This dialect has only `:::` blocks, and `::demo`, which remark-writing-demos has replaced by now; there
+// is no inline directive syntax. remark-directive still
 // claims every colon followed by a word or a digit, so `10:30` would lose its minutes and split the
 // paragraph around an empty element. Put the author's own characters back instead.
-const restoreInlineDirectives = (node, source) => {
+export const restoreInlineDirectives = (node, source) => {
 	if (!node.children) return;
 	node.children = node.children.map((child) => {
 		if (child.type !== 'textDirective' && child.type !== 'leafDirective') {

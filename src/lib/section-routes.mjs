@@ -4,6 +4,7 @@
 export function publishes(menu, file) {
 	if (file === 'robots.txt.ts') return true;
 	const [root, directory] = file.split('/');
+	if (root === 'demos') return menu.publishes('writing');
 	if (root !== '[...lang]') return false;
 	if (directory === 'index.astro' || directory === '404.astro') return true;
 	if (directory === 'tags') return menu.tagged.length > 0;

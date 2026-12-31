@@ -89,6 +89,10 @@ This paragraph appears before the spacer.
 
 This paragraph appears after `spacer{height=4rem}` to make the whitespace measurable.
 
+::demo[An interactive example. Drag the sliders; the button opens a panel, and the frame grows with it.]{src="wave" height="420px"}
+
+This paragraph checks that body styling resumes correctly after the example.
+
 ---
 
 :::compnote

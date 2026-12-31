@@ -14,6 +14,7 @@ test('only selected sections and their shared tags get routes', () => {
 	assert.equal(publishes(menu, '[...lang]/collection/[id]/[photo].astro'), false);
 	assert.equal(publishes(menu, '[...lang]/journal/tags/[tag].astro'), false);
 	assert.equal(publishes(menu, '[...lang]/writing/index.astro'), true);
+	assert.equal(publishes(menu, 'demos/[...file].ts'), true);
 	assert.equal(publishes(menu, '[...lang]/projects/[project]/gallery/index.astro'), true);
 	assert.equal(publishes(menu, '[...lang]/tags/[tag].astro'), true);
 });

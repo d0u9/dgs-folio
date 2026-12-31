@@ -72,7 +72,8 @@ chosen in this order:
 
 WeChat is an add-on to the website. **The same Markdown is rendered by two independent renderers.**
 The web version goes through `src/lib/remark-writing-blocks.mjs` and
-`src/styles/writing-blocks.css`. The WeChat version goes through
+`src/styles/writing-blocks.css`, and an interactive example, `::demo`, through
+`src/lib/remark-writing-demos.mjs`; a draft shows the caption of an example in its place. The WeChat version goes through
 [`packages/wechat-publisher`](../packages/wechat-publisher/), which has its own renderer, imports
 none of the website's code, and can be open-sourced on its own.
 [`scripts/wechat-draft.mjs`](../scripts/wechat-draft.mjs) does only the website's part: it finds the

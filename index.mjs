@@ -8,7 +8,9 @@ import journalExcerpt from './src/lib/journal-excerpt.mjs';
 import { buildConfig } from './src/lib/build-config.mjs';
 import remarkPhotoessayBody from './src/lib/remark-photoessay-body.mjs';
 import remarkWritingBlocks from './src/lib/remark-writing-blocks.mjs';
+import remarkWritingDemos from './src/lib/remark-writing-demos.mjs';
 import remarkWritingLinks from './src/lib/remark-writing-links.mjs';
+import { demosOnDevelopmentServer } from './src/lib/demo-server.mjs';
 import sitemap from '@astrojs/sitemap';
 import contentEditor from './tools/gallery-editor/integration.mjs';
 
@@ -39,6 +41,7 @@ const framework = ({ site, navigation }) => ({
 	// Vite expands eager globs even when a caller never queries a disabled collection.
 	// Select the input module before Vite builds its dependency graph.
 	vite: {
+		plugins: [demosOnDevelopmentServer()],
 		// The routes and inputs above stay as they are until a restart; see src/lib/site-config.ts.
 		define: { __RUNNING_NAVIGATION__: JSON.stringify({ navigation: navigation.sections, homepage: { layout: navigation.layout } }) },
 		resolve: {
@@ -61,7 +64,8 @@ const framework = ({ site, navigation }) => ({
 	markdown: {
 		// remarkPhotoessayBody runs while `:::imgcap` is still a directive node, so it has to come
 		// after remarkDirective and before remarkWritingBlocks rewrites the blocks into elements.
-		processor: unified({ remarkPlugins: [remarkDirective, remarkPhotoessayBody, remarkWritingBlocks, remarkWritingLinks], rehypePlugins: [journalExcerpt] }),
+		// remarkWritingDemos comes before it too, because it turns other leaf directives into text.
+		processor: unified({ remarkPlugins: [remarkDirective, remarkPhotoessayBody, remarkWritingDemos, remarkWritingBlocks, remarkWritingLinks], rehypePlugins: [journalExcerpt] }),
 	},
 	i18n: {
 		locales: ['en', 'zh'],

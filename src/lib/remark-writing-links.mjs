@@ -2,15 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, relative, resolve } from 'node:path';
 import { frontmatterField } from './frontmatter.mjs';
 import { writingAddress } from './page-address.mjs';
-import { writingSlug } from './writing-slug.mjs';
+import { bundleSlug, isInWriting } from './writing-bundle.mjs';
 
 // Essays are drafted in Obsidian, whose relative links point at the file on disk
 // (`../260709-.../zh.md`). Astro ships those straight through to the HTML, where they resolve
 // against the page URL and 404. This rewrites each one to the route the target bundle actually
 // builds, and throws when it cannot -- a moved or renamed bundle then fails the build instead of
 // publishing a dead link.
-const writingRoot = `${resolve('content/writing')}/`;
-
 const getBundleRoute = (bundleDirectory, sourceLabel, rawUrl) => {
 	const indexPath = resolve(bundleDirectory, 'index.md');
 	if (!existsSync(indexPath)) {
@@ -20,13 +18,13 @@ const getBundleRoute = (bundleDirectory, sourceLabel, rawUrl) => {
 	if (frontmatterField(index, 'draft') === 'true') {
 		throw new Error(`${sourceLabel}: link \`${rawUrl}\` points at a draft, which builds no page. Publish it or drop the link.`);
 	}
-	return encodeURIComponent(writingSlug(basename(bundleDirectory), frontmatterField(index, 'urlSlug')));
+	return encodeURIComponent(bundleSlug(bundleDirectory, index));
 };
 
 export default function remarkWritingLinks() {
 	return (tree, file) => {
 		const from = file?.path ?? file?.history?.[0];
-		if (!from || !resolve(from).startsWith(writingRoot)) return;
+		if (!from || !isInWriting(from)) return;
 		const sourceLabel = relative(process.cwd(), resolve(from));
 		const sourceLanguage = basename(from) === 'zh.md' ? 'zh' : 'en';
 
@@ -43,7 +41,7 @@ export default function remarkWritingLinks() {
 				throw new Error(`${sourceLabel}: link \`${rawUrl}\` points at a file that does not exist. Did the target bundle move?`);
 			}
 			if (!target.endsWith('.md')) return;
-			if (!target.startsWith(writingRoot)) {
+			if (!isInWriting(target)) {
 				throw new Error(`${sourceLabel}: link \`${rawUrl}\` leaves content/writing/. Only Writing bundles have their own pages.`);
 			}
 

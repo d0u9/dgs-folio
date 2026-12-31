@@ -2,10 +2,13 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { demosAddress } from '../src/lib/page-address.mjs';
 import { text } from './locale.mjs';
 import { print, printFailure } from './output.mjs';
 
 const distDirectory = path.join(process.cwd(), 'dist');
+// The examples of Writing are published as their author made them, with addresses of their own form.
+const demosDirectory = path.join(distDirectory, demosAddress, '.');
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
 const textExtensions = new Set(['.css', '.html', '.js', '.json', '.svg', '.xml']);
 
@@ -13,6 +16,7 @@ const walk = async (directory) => {
 	const entries = await readdir(directory, { withFileTypes: true });
 	const files = await Promise.all(entries.map((entry) => {
 		const entryPath = path.join(directory, entry.name);
+		if (entryPath === demosDirectory) return [];
 		return entry.isDirectory() ? walk(entryPath) : [entryPath];
 	}));
 	return files.flat();

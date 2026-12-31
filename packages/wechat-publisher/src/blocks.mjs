@@ -69,12 +69,20 @@ const classifyCaptionLists = (node) => {
 	}
 };
 
-// This dialect has only `:::` blocks; there is no inline directive syntax. remark-directive still
+// `::demo[Caption]{...}` stands for an interactive example. A WeChat article runs no scripts, so the
+// caption takes its place.
+const isDemo = (node) => node.type === 'leafDirective' && node.name === 'demo' && node.children.length > 0;
+
+// Beyond that this dialect has only `:::` blocks; there is no inline directive syntax. remark-directive still
 // claims every colon followed by a word or a digit, so `10:30` would lose its minutes and split the
 // paragraph around an empty element. Put the author's own characters back instead.
 const restoreInlineDirectives = (node, source) => {
 	if (!node.children) return;
 	node.children = node.children.map((child) => {
+		if (isDemo(child)) {
+			restoreInlineDirectives(child, source);
+			return { type: 'paragraph', children: child.children };
+		}
 		if (child.type !== 'textDirective' && child.type !== 'leafDirective') {
 			restoreInlineDirectives(child, source);
 			return child;

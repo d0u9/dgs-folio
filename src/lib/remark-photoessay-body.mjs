@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { frontmatterField } from './frontmatter.mjs';
+import { isInWriting } from './writing-bundle.mjs';
 
 // A photo essay already shows every photograph in the bundle, in the gallery pinned at the top of
 // the page. An image written into the body would therefore be the second appearance of a frame the
@@ -11,7 +12,6 @@ import { frontmatterField } from './frontmatter.mjs';
 //
 // This is the website's rendering only. A WeChat draft has no pinned gallery, and its renderer in
 // packages/wechat-publisher keeps the body exactly as written.
-const writingRoot = `${resolve('content/writing')}/`;
 
 // `layout` lives in the bundle's index.md, which the collection schema owns but no plugin can see
 // while Markdown is compiling. Read it from the file instead, the way link rewriting reads `draft`.
@@ -35,7 +35,7 @@ const isBlank = (node) => {
 export default function remarkPhotoessayBody() {
 	return (tree, file) => {
 		const from = file?.path ?? file?.history?.[0];
-		if (!from || !resolve(from).startsWith(writingRoot) || !isPhotoEssayBundle(resolve(from))) return;
+		if (!from || !isInWriting(from) || !isPhotoEssayBundle(resolve(from))) return;
 
 		let removed = 0;
 		const strip = (node) => {
