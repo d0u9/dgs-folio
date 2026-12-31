@@ -38,6 +38,14 @@ Each setting stands with what it belongs to:
 - `site.name`: the full site name, used in page titles and for SEO.
 - `site.wordmark`: the brand text in the navigation, in two parts so that each can be set on its
   own. Leave a single element to show only one part. When omitted, the navigation shows `site.name`.
+- `site.author`: the author's own name, for search engines. When omitted, the first part of `site.wordmark` stands in.
+- `site.jobTitle`: what the author does, such as `{ "en": "Engineer", "zh": "工程师" }`. Only search engines
+  see it. Pages in a language that is left out say nothing about it.
+- `site.logo`: a picture in the header. Without it the header shows only the name.
+  - `src`: its path in the site's `public/` directory, such as `/logo.svg`. The build fails when the file is not
+    there. The picture is shown 1.4rem high and at most 9rem wide.
+  - `position`: `before`, the default, puts it to the left of the name, `after` to the right.
+  - `showName`: `false` leaves the picture alone, for one that holds the name already.
 - `site.description`: the default SEO description.
 - `site.timezone`: the time zone of content dates.
 - `publish`: the sections to publish, in menu order. See [Choosing sections](#choosing-sections).

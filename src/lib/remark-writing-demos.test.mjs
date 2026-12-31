@@ -14,7 +14,7 @@ const site = await realpath(await mkdtemp(join(tmpdir(), 'folio-demos-')));
 const before = process.cwd();
 process.chdir(site);
 after(async () => { process.chdir(before); await rm(site, { recursive: true, force: true }); });
-const { default: remarkWritingDemos } = await import('./remark-writing-demos.mjs');
+const { default: remarkWritingDemos, rehypeDemoNames } = await import('./remark-writing-demos.mjs');
 const { demoFiles } = await import('./writing-demos.mjs');
 const { demoHeaders, demosOnDevelopmentServer, isDemoAddress } = await import('./demo-server.mjs');
 
@@ -41,16 +41,31 @@ await symlink(join(site, 'private/index.html'), join(bundle, 'demos/wave/linked.
 await mkdir(join(site, 'content/writing/260103-linked'));
 await symlink(join(bundle, 'demos'), join(site, 'content/writing/260103-linked/demos'));
 
-const processor = await createMarkdownProcessor({ remarkPlugins: [remarkDirective, remarkWritingDemos, remarkWritingBlocks] });
+const processor = await createMarkdownProcessor({ remarkPlugins: [remarkDirective, remarkWritingDemos, remarkWritingBlocks], rehypePlugins: [rehypeDemoNames] });
 const render = async (markdown, file = join(bundle, 'en.md')) => (await processor.render(markdown, { fileURL: pathToFileURL(file) })).code;
 
 test('puts an example into a frame, named by its caption', async () => {
 	const html = await render('At 10:30.\n\n::demo[Drag *both* sliders.]{src="wave" height="420px"}\n\nAfter.\n');
 	assert.match(html, /<p>At 10:30\.<\/p>/);
 	const [frame] = html.match(/<iframe[^>]*>/);
-	for (const part of ['src="/demos/waves/wave/index.html"', 'title="Drag both sliders."', 'sandbox="allow-scripts allow-forms"', 'loading="lazy"']) assert.ok(frame.includes(part), part);
+	for (const part of ['src="/demos/waves/wave/index.html?lang=en"', 'title="Drag both sliders."', 'sandbox="allow-scripts allow-forms"', 'loading="lazy"']) assert.ok(frame.includes(part), part);
 	assert.match(html, /<figure class="essay-demo sizes-itself" style="--essay-demo-height:420px">/);
 	assert.match(html, /<figcaption>Drag <em>both<\/em> sliders\.<\/figcaption><\/figure>/);
+});
+
+test('tells an example the language of the text it stands in', async () => {
+	assert.match(await render('::demo[Cap]{src="wave" height="420px"}', join(bundle, 'zh.md')), /src="\/demos\/waves\/wave\/index\.html\?lang=zh"/);
+});
+
+test('gives an example the name that a link leads to, and refuses one that is taken', async () => {
+	const demo = (name) => `::demo[Cap]{#${name} src="wave" height="420px"}`;
+	const html = await render(`# Try it\n\n${demo('try-focus')}\n\n[Back](#try-focus)\n`);
+	assert.match(html, /<figure id="try-focus" class="essay-demo/);
+	assert.match(html, /<h1 id="try-it">/);
+	for (const text of [`Text.\n\n${demo('a')}\n\n${demo('a')}`, `# Try it\n\n${demo('try-it')}`]) {
+		await assert.rejects(render(text), /260101-waves\/en\.md:3: `#(?:a|try-it)` names another example or a heading/);
+	}
+	await assert.rejects(render(`Text.\n\n${demo('Try')}`), /en\.md:3: the name after `#`/);
 });
 
 test('keeps a time of day in the caption and in the name of the frame', async () => {

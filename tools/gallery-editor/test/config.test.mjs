@@ -25,6 +25,7 @@ const source = `{
 }
 `;
 const extra = {
+	'public/logo.svg': '<svg/>',
 	[file]: source,
 	'content/projects/road/project.jsonc': '{ "title": "Road", "note": null, "volumes": [{ "slug": "i", "label": "I" }] }\n',
 	'content/projects/road/volumes/i/book.zh.json': '[1, 2]\n',
@@ -107,7 +108,7 @@ test('builds the form from the value, opens the first section and searches it', 
 		return result;
 	});
 	assert.deepEqual(page, {
-		names: ['homepage', 'publish', 'projects', 'collection', 'writing', 'journal', 'about', 'schemaVersion', 'site', 'name', 'url', 'description', 'timezone', 'contact', 'contacts', 'One', 'label', 'text', 'hidden', 'Two', 'label', 'text', 'hidden', 'sections', 'journal', 'recentEntries', 'analytics'],
+		names: ['homepage', 'publish', 'projects', 'collection', 'writing', 'journal', 'about', 'schemaVersion', 'site', 'name', 'url', 'description', 'timezone', 'jobTitle', 'en', 'zh', 'logo', 'src', 'position', 'showName', 'contact', 'contacts', 'One', 'label', 'text', 'hidden', 'Two', 'label', 'text', 'hidden', 'sections', 'journal', 'recentEntries', 'analytics'],
 		open: [true, true, true, false, false, false], state: messages['state.hidden'], empty: messages['config.emptyValue'], kinds: message('config.items', { count: 2 }),
 		match: { names: ['contact', 'contacts', 'Two', 'label', 'text', 'hidden'], status: message('config.found', { count: 3 }), clear: true, adds: 0 },
 		section: { names: ['site', 'timezone'], status: message('config.found', { count: 1 }), clear: true, adds: 0 },
@@ -150,9 +151,9 @@ test('adds, moves and removes items and settings', needsChrome, async (t) => {
 		const contacts = ({ contact }) => contact.contacts;
 		const result = {};
 		result.moved = contacts(await value(() => button('↓', 'contact', 'contacts', 'One').click()));
-		await until(() => names('.config-group')[5] === 'Two');
+		await until(() => names('.config-group')[7] === 'Two');
 		result.added = contacts(await value(() => add('contact', 'contacts').click()));
-		await until(() => names('.config-group').length === 11);
+		await until(() => names('.config-group').length === 13);
 		answers.push(false, true);
 		const remove = document.querySelectorAll('.config-remove');
 		button(remove[0].textContent, 'contact', 'contacts', 'Two').click();
@@ -311,6 +312,36 @@ test('keeps to the file that was asked for last, and answers belong to the file 
 		saved: message('saved', { path: 'content/about/about.zh.json' }),
 	});
 	assert.deepEqual([await editor.read(file), await editor.read('content/about/about.zh.json')], [typed, '{ "b": 2 }\n']);
+});
+
+test('offers the job of the author and the logo before the site has them, and takes them out when emptied', needsChrome, async (t) => {
+	const { evaluate } = await openConfig(t);
+	const page = await evaluate(async () => {
+		const site = () => JSON.parse(find('editor').value.replace('// Kept.', '')).site;
+		const input = (path) => document.querySelector(`[data-path="site.${path}"] :is(input, select)`);
+		const set = async (path, value) => { await edited(() => change(input(path), value)); return site(); };
+		const problem = () => document.querySelector('.config-problem')?.textContent;
+		const result = { start: [input('jobTitle.en').value, input('logo.src').value, input('logo.position').value, input('logo.showName').checked] };
+		result.job = (await set('jobTitle.zh', 'Engineer')).jobTitle;
+		await set('logo.src', '/missing.svg');
+		await until(problem);
+		result.problem = problem();
+		await set('logo.src', '/logo.svg');
+		await until(() => !problem());
+		await set('logo.position', 'after');
+		result.logo = (await set('logo.showName', false)).logo;
+		result.emptied = [(await set('jobTitle.zh', '')).jobTitle, (await set('logo.src', '')).logo];
+		await until(() => !problem());
+		find('search').value = 'jobTitle';
+		find('search').dispatchEvent(new Event('input'));
+		result.found = names();
+		return result;
+	});
+	assert.deepEqual(page, {
+		start: ['', '', 'before', true], job: { zh: 'Engineer' }, problem: message('setting-no-file', { path: 'site.logo.src' }),
+		logo: { src: '/logo.svg', position: 'after', showName: false }, emptied: [{}, { position: 'after', showName: false }],
+		found: ['site', 'jobTitle', 'en', 'zh'],
+	});
 });
 
 test('the site form orders sections, closes all and restores one without changing content', needsChrome, async (t) => {

@@ -691,7 +691,7 @@ button:focus-visible, select:focus-visible { border-color: var(--accent); box-sh
 .config-help-tooltip { position: absolute; top: calc(100% + .45rem); left: -.35rem; z-index: 8; width: max-content; max-width: min(20rem, 45vw); padding: .5rem .62rem; border-radius: 4px; background: #292925; box-shadow: 0 .35rem 1rem rgb(0 0 0 / .18); color: #fff !important; font-size: .62rem !important; font-weight: 400 !important; line-height: 1.5 !important; opacity: 0; pointer-events: none; transform: translateY(-.18rem); transition: opacity 100ms ease, transform 100ms ease; }
 .config-help-tooltip::before { position: absolute; bottom: 100%; left: .62rem; border: .28rem solid transparent; border-bottom-color: #292925; content: ''; }
 .config-help:hover .config-help-tooltip, .config-help:focus-within .config-help-tooltip { opacity: 1; transform: translateY(0); }
-.config-field input[type='text'], .config-field input[type='number'], .config-field textarea, .config-toggle { grid-column: 2; grid-row: 1; align-self: center; }
+.config-field input[type='text'], .config-field input[type='number'], .config-field select, .config-field textarea, .config-toggle { grid-column: 2; grid-row: 1; align-self: center; }
 .config-field input[type='text'], .config-field input[type='number'], .config-field textarea { width: 100%; min-height: 2.05rem; padding: .36rem .55rem; border: 1px solid #c4c4bc; border-radius: 3px; background: #fff; font: .72rem/1.5 ui-sans-serif, system-ui, sans-serif; }
 .config-field input:hover, .config-field textarea:hover { border-color: #9f9f97; }
 .config-field input:focus, .config-field textarea:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px rgb(0 103 143 / .16); }

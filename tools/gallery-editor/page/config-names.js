@@ -2,6 +2,8 @@
 // A setting is named by its path: the keys and positions that lead to it.
 import { messages, text } from './server.js';
 
+export const isGroup = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
 // The name and the explanation of a setting, by its path or by its own name.
 const settingTexts = (name) => (Object.hasOwn(messages, `setting.${name}`) ? [text(`setting.${name}`), text(`setting.${name}.help`)] : undefined);
 const providerNames = { google: 'Google Analytics', baidu: text('provider.baidu'), cnzz: text('provider.cnzz'), plausible: 'Plausible', umami: 'Umami', cloudflare: 'Cloudflare Web Analytics', custom: text('provider.custom') };

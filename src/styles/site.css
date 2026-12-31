@@ -60,6 +60,9 @@ h1, h2, h3, h4, h5, h6 { letter-spacing: 0 !important; }
 .site-name::after { position: absolute; top: 50%; right: 0; width: 1px; height: 1.05rem; background: var(--color-rule); content: ''; transform: translateY(-50%); }
 .site-name-primary { font-size: .76rem; font-weight: 650; letter-spacing: .055em; }
 .site-name-secondary { color: var(--color-meta); font-size: .59rem; font-weight: 450; letter-spacing: .1em; }
+/* The margins leave the picture the height of the name beside it, so the header keeps its own. */
+.site-logo { display: block; align-self: center; width: auto; max-width: 9rem; height: 1.4rem; margin-block: -.32rem; object-fit: contain; }
+.site-logo--after { order: 1; }
 .header-right { display: flex; align-items: baseline; gap: 1.25rem; }
 .language-switch { flex-wrap: nowrap !important; gap: .4rem !important; white-space: nowrap; }
 .site-header nav { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: flex-end; gap: 1.5rem; }

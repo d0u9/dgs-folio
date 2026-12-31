@@ -1,6 +1,7 @@
 import rawSiteConfig from '/content/site.config.jsonc?raw';
 import { resolveNavigation, type NavigationConfig } from './navigation.mjs';
 import { resolveHomepage } from './homepage.mjs';
+import { resolveLogo } from './site-logo.mjs';
 import { parseSiteConfig } from './site-schema.mjs';
 import { notedProvenances } from './provenance.mjs';
 import type { Language } from './locale.mjs';
@@ -18,6 +19,9 @@ export const navigation = resolveNavigation(siteConfig).during(running);
 /** How many entries the home page lists of the section it leads with, or undefined for all. The home page itself is
  * `navigation.layout`, which can differ from the saved one until a restart. */
 export const { limit: homeLimit } = resolveHomepage(siteConfig.homepage);
+
+/** The picture in the header, and whether the name stands beside it. */
+export const logo = resolveLogo(siteConfig.site.logo);
 
 /** The contacts the site shows. One that is hidden or has no text yet is not ready to show. */
 export const visibleContacts = (siteConfig.contact?.contacts ?? []).filter((contact) => !contact.hidden && contact.text);

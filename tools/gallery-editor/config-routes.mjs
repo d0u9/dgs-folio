@@ -18,15 +18,15 @@ const indentationOf = (source) => {
 };
 
 /** Refuses a site configuration that would stop the build. */
-const checkSite = (site) => {
-	const [problem] = siteProblems(site);
+const checkSite = (site, root) => {
+	const [problem] = siteProblems(site, root);
 	if (problem) throw new EditorError(400, problem.code, problem.message, problem.values);
 };
 
 /** What the form shows of a file: its value, and what is wrong with that. Only the site's file has a schema. */
-const readingOf = (id, source) => {
+const readingOf = (id, source, root) => {
 	const value = parseTyped(source) ?? null;
-	return { value, problems: id === 'site' ? siteProblems(value).map(({ code, values }) => ({ code, values })) : [] };
+	return { value, problems: id === 'site' ? siteProblems(value, root).map(({ code, values }) => ({ code, values })) : [] };
 };
 
 const templateFiles = ['writing', 'journal'].flatMap((type) => ['index', 'zh', 'en'].map((language) => ({
@@ -63,7 +63,7 @@ export class ConfigRoutes {
 
 	async #sections(response) {
 		const config = await readSite(this.#root);
-		checkSite(config);
+		checkSite(config, this.#root);
 		return sendJson(response, 200, resolveNavigation(config).preview(this.#running));
 	}
 
@@ -84,7 +84,7 @@ export class ConfigRoutes {
 		const entry = (await findConfigFiles(this.#root)).find((item) => item.id === url.searchParams.get('id'));
 		if (!entry) throw new EditorError(404, 'unknown-config', 'Unknown config file');
 		const source = await readFile(path.join(this.#root, entry.path), 'utf8');
-		return sendJson(response, 200, { ...entry, source, ...readingOf(entry.id, source), version: versionOf(source) });
+		return sendJson(response, 200, { ...entry, source, ...readingOf(entry.id, source, this.#root), version: versionOf(source) });
 	}
 
 	// The form pane edits one value at a time and needs the file back with its comments and
@@ -97,14 +97,14 @@ export class ConfigRoutes {
 		if (jsoncErrors(payload.source).length > 0) throw new EditorError(400, 'config-not-json', 'The text is not valid JSON, so the form cannot edit it');
 		// An empty path asks only for a reading of the text, which is how the form catches up
 		// after the file has been edited by hand.
-		if (payload.path.length === 0) return sendJson(response, 200, { source: payload.source, ...readingOf(payload.id, payload.source) });
+		if (payload.path.length === 0) return sendJson(response, 200, { source: payload.source, ...readingOf(payload.id, payload.source, this.#root) });
 		const list = payload.path.length === 1 && payload.path[0] === 'publish' && validPublish(payload.value) && Array.isArray(payload.value);
 		const preserved = list ? editSectionList(payload.source, payload.path, payload.value) : undefined;
 		const source = preserved ?? applyEdits(payload.source, modify(payload.source, payload.path, payload.value === undefined ? undefined : payload.value, {
 			formattingOptions: indentationOf(payload.source),
 			isArrayInsertion: payload.insert === true,
 		}));
-		return sendJson(response, 200, { source, ...readingOf(payload.id, source) });
+		return sendJson(response, 200, { source, ...readingOf(payload.id, source, this.#root) });
 	}
 
 	async #saveConfig({ request, response }) {
@@ -118,7 +118,7 @@ export class ConfigRoutes {
 			throw new EditorError(400, 'config-error-line', `Not valid JSON near line ${line}`, { line });
 		}
 		const site = entry.kind === 'site' ? parseTyped(payload.source) : undefined;
-		if (entry.kind === 'site') checkSite(site);
+		if (entry.kind === 'site') checkSite(site, this.#root);
 		const version = await this.#store.replaceFiles([{ path: entry.path, data: payload.source }], payload.version);
 		return sendJson(response, 200, { ok: true, path: entry.path, version, restart: site ? resolveNavigation(site).preview(this.#running).restart : false });
 	}

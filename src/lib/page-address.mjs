@@ -14,8 +14,9 @@ export const writingArchiveAddress = (lang) => `${sectionAddress('writing', lang
 /** Everything below this address belongs to the examples of Writing, not to the site. */
 export const demosAddress = '/demos/';
 
-/** The page of an example. It has no language: both translations of an essay show the same one. */
-export const demoAddress = (slug, name) => `${demosAddress}${encodeURIComponent(slug)}/${name}/index.html`;
+/** The page of an example. Both translations of an essay show the same one, which can read from the query
+ * whose text it stands in. */
+export const demoAddress = (slug, name, lang) => `${demosAddress}${encodeURIComponent(slug)}/${name}/index.html?lang=${lang}`;
 
 /** Where a draft is shown while the development server runs. */
 export const writingPreviewAddress = (slug, lang) => `${languagePrefix(lang)}/writing/preview/${slug}/`;

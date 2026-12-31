@@ -34,7 +34,7 @@ async function fixture(t) {
 	await writeFile(join(root, 'astro.config.mjs'), "import folio from '../index.mjs';\nexport default folio();\n");
 	await mkdir(join(root, 'src'));
 	await writeFile(join(root, 'src/content.config.ts'), "export { collections } from '../../src/content.config.ts';\n");
-	for (const name of ['package.json', 'content']) {
+	for (const name of ['package.json', 'content', 'public']) {
 		await cp(join(example, name), join(root, name), { recursive: true });
 	}
 	return root;
@@ -92,6 +92,15 @@ const homePages = {
 	blog: { lead: /<a class="entry-link"[^>]* href="\/writing\/toc-longform-test\/"/, entries: ['/projects/mock-project/', '/collection/encounters/', '/journal/2026/#2026/260831-0830', '/about/'] },
 };
 
+/** The sitemap names pages for search engines, so none of them may ask to be ignored. */
+async function assertSitemapIsIndexable(dist) {
+	const addresses = [...(await readFile(join(dist, 'sitemap-0.xml'), 'utf8')).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => decodeURIComponent(new URL(url).pathname));
+	assert.ok(addresses.length > 0);
+	for (const address of addresses) {
+		assert.doesNotMatch(await readFile(join(dist, address, 'index.html'), 'utf8'), /<meta name="robots" content="noindex/, address);
+	}
+}
+
 test('every home page a site can choose shows its own content', async (t) => {
 	assert.deepEqual(Object.keys(homePages), homeLayoutNames, 'Say what a new home page shows');
 	for (const [layout, { lead, entries }] of Object.entries(homePages)) {
@@ -102,6 +111,7 @@ test('every home page a site can choose shows its own content', async (t) => {
 		assert.match(main, lead, layout);
 		const others = main.slice(main.lastIndexOf('<ul'));
 		assert.deepEqual([...others.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href), entries, layout);
+		await assertSitemapIsIndexable(join(root, 'dist'));
 	}
 });
 
@@ -123,6 +133,26 @@ test('the blog home page lists the latest articles, then the other sections', as
 	}
 });
 
+// Only what the site says itself: no job, and the name alone, unless the configuration has them.
+test('the header and the author are what the site says', async (t) => {
+	const { site } = parseJsonc(await readFile(join(example, 'content/site.config.jsonc'), 'utf8'), 'the example');
+	const { jobTitle, logo, ...plain } = site;
+	const cases = [
+		[plain, { en: undefined, zh: undefined }, /^<span class="site-name-primary">Mock<\/span> *<span class="site-name-secondary">Photography<\/span>$/],
+		[{ ...plain, jobTitle: { en: 'Engineer' }, logo: { src: '/logo.svg', position: 'after', showName: false } }, { en: 'Engineer', zh: undefined }, /^<img class="site-logo site-logo--after" src="\/logo\.svg" alt="">$/],
+	];
+	for (const [settings, jobs, name] of cases) {
+		const root = await fixture(t);
+		await build(root, 'about', { site: settings, homepage: {} });
+		for (const [lang, prefix] of [['en', ''], ['zh', 'zh']]) {
+			const page = await readFile(join(root, 'dist', prefix, 'about/index.html'), 'utf8');
+			assert.match(page.match(/<a class="site-name"[^>]*>(.*?)<\/a>/s)[1].replaceAll(/\s+/g, ' ').trim(), name);
+			const graph = JSON.parse(page.match(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s)[1])['@graph'];
+			assert.equal(graph.find((node) => node['@type'] === 'Person').jobTitle, jobs[lang]);
+		}
+	}
+});
+
 test('publishes the examples of an essay as they are, and none of a draft', async (t) => {
 	const root = await fixture(t);
 	const bundles = join(root, 'content/writing');
@@ -140,9 +170,9 @@ test('publishes the examples of an essay as they are, and none of a draft', asyn
 	for (const name of ['index.html', 'script.js', 'assets/dot.svg', 'images/raw.png']) {
 		assert.deepEqual(await readFile(join(dist, 'demos/markdown-demo/wave', name)), await readFile(join(essay, 'demos/wave', name)), name);
 	}
-	for (const prefix of ['', 'zh']) {
+	for (const [prefix, lang] of [['', 'en'], ['zh', 'zh']]) {
 		const page = await readFile(join(dist, prefix, 'writing/markdown-demo/index.html'), 'utf8');
-		assert.match(page, /<iframe src="\/demos\/markdown-demo\/wave\/index\.html"[^>]* sandbox="allow-scripts allow-forms"/);
+		assert.match(page, new RegExp(`<iframe src="/demos/markdown-demo/wave/index\\.html\\?lang=${lang}"[^>]* sandbox="allow-scripts allow-forms"`));
 	}
 	assert.doesNotMatch(await readFile(join(dist, 'sitemap-0.xml'), 'utf8'), /demos/);
 });

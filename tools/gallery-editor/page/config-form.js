@@ -3,14 +3,14 @@
 // control. A change is handed to `edit`; the form itself writes nothing.
 import { homeLayoutNames, homeLayouts } from '../lib/homepage.mjs';
 import { resolveNavigation, validPublish } from '../lib/navigation.mjs';
-import { countOf, describe, rawNameOf, searchTextOf, stateOf, treeMatches } from './config-names.js';
+import { countOf, describe, isGroup, rawNameOf, searchTextOf, stateOf, treeMatches } from './config-names.js';
 import { hasProblem, showProblems } from './config-problems.js';
 import { el } from './elements.js';
 import { homepageChoice, homeTitle } from './homepage-choice.js';
+import { isOfferedGroup, isUnset, offeredAt, withOffered } from './offered-settings.js';
 import { text } from './server.js';
 
 const isContainer = (value) => Boolean(value) && typeof value === 'object';
-const isGroup = (value) => isContainer(value) && !Array.isArray(value);
 const entriesOf = (value) => (Array.isArray(value) ? value.map((item, index) => [index, item]) : Object.entries(value));
 
 // An emptied copy of a sibling, so adding to a list of contacts gives a contact rather than a
@@ -97,7 +97,8 @@ export class ConfigForm {
 		return el('p', { className: 'config-empty', textContent: value === undefined ? text('config.oldServer') : text('config.notObject') });
 	}
 
-	#root(value) {
+	#root(file) {
+		const value = this.#menu ? withOffered(file) : file;
 		const root = el('div', { className: 'config-root' });
 		if (this.#menu) {
 			this.#homepage(root, value);
@@ -239,6 +240,9 @@ export class ConfigForm {
 
 	// The class of the field, its control, and what is shown when that is more than the control.
 	#controlFor(path, value) {
+		const offer = this.#menu && offeredAt(path);
+		if (offer?.control) return ['config-field', offer.control(value, (next) => this.#edit(path, next, { remove: next === undefined, rerender: false }))];
+		if (offer && value === undefined) return this.#controlFor(path, offer.initial);
 		if (typeof value === 'boolean') return this.#toggle(path, value);
 		if (typeof value === 'number') {
 			const input = el('input', { type: 'number', value: String(value) });
@@ -279,7 +283,7 @@ export class ConfigForm {
 		const showAll = inheritedMatch || Boolean(this.#query && searchTextOf(path, value).includes(this.#query));
 		if (!entriesOf(value).length) body.append(el('p', { className: 'config-empty', textContent: text('config.emptyValue') }));
 		this.#appendEntries(body, path, value, showAll);
-		if (!this.#query) body.append(this.#addButton(path, value));
+		if (!this.#query && !(this.#menu && isOfferedGroup(path))) body.append(this.#addButton(path, value));
 		return this.#details(path, value, body);
 	}
 
@@ -290,7 +294,10 @@ export class ConfigForm {
 			const childPath = [...path, name];
 			if (this.#query && !showAll && !treeMatches(childPath, item, this.#query)) continue;
 			if (this.#putAway(childPath)) away.push(describe(childPath, item).title);
-			else body.append(this.#withActions(this.#node(childPath, item, showAll), path, container, name));
+			else {
+				const node = this.#node(childPath, item, showAll);
+				body.append(isUnset(item) ? node : this.#withActions(node, path, container, name));
+			}
 		}
 		const separator = text('config.nameSeparator');
 		if (away.length) body.append(el('p', { className: 'config-note', textContent: text('config.putAway', { names: away.join(separator) }) }));

@@ -39,12 +39,13 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | tell whether a setting has an effect with the chosen home page and the published sections | `src/lib/navigation.mjs` `resolveNavigation`, with uses(path) | comparing the home page or a section in the form |
 | fill in the home page settings a site leaves out | `src/lib/homepage.mjs` `resolveHomepage` | a default at the caller |
 | describe a landing page for search results | `src/lib/site-config.ts` `pageDescription` | reading a `description` in a page |
+| say what the header shows as the logo, and where one can stand | `src/lib/site-logo.mjs` `resolveLogo` `logoPositions` | a default in the layout or the form |
 | list the links in the main menu | `src/lib/navigation-links.ts` `navigationLinks` | a separate menu on a page |
 | build the address of a page | `src/lib/page-address.mjs` | a path joined in a page or in the Editor |
 | find the public name of an essay | `src/lib/writing-slug.mjs` `writingSlug` | the directory name |
 | list the files of an example in Writing, or read what one is | `src/lib/writing-demos.mjs` `demoFiles` `readDemo` | reading `demos/` in a page |
 | say what an example may do, or let its frame reach the development server | `src/lib/demo-server.mjs` `demoSandbox` `demoHeaders` `demosOnDevelopmentServer` | a `sandbox` or a header of its own |
-| tell in a remark plugin whether a file is in Writing, and the public name of its bundle | `src/lib/writing-bundle.mjs` `isInWriting` `bundleSlug` | resolving `content/writing` again |
+| tell in a remark plugin whether a file is in Writing, its language, and the public name of its bundle | `src/lib/writing-bundle.mjs` `isInWriting` `textLanguage` `bundleSlug` | resolving `content/writing` again |
 | make a page in both languages | `src/lib/language-routes.mjs` `inBothLanguages` | a second file below `src/pages/zh/` |
 | find the address of the other language | `src/lib/language-path.mjs` `languagePaths` | adding or cutting `/zh` |
 | decide which tags of an essay are public | `src/lib/published-tags.mjs` `publishedTags` | testing the prefix |
@@ -79,6 +80,7 @@ when one of them no longer exists, so a row moves in the change that moves its o
 | upload photographs from the Editor's page | `tools/gallery-editor/page/upload.js` `imagesAmong` `uploadImages` | a loop in a workspace |
 | hold what the Editor's page edits, with undo and its version | `tools/gallery-editor/page/draft.js` `Draft` | a history beside the content |
 | drop an answer that something asked for later has overtaken | `tools/gallery-editor/page/latest.js` `Latest` | a counter in a workspace |
+| offer a group of settings that a site does not have yet | `tools/gallery-editor/page/offered-settings.js` `offeredAt` `withOffered` | a form of its own |
 | show what is wrong with a configuration beside its setting | `tools/gallery-editor/page/config-problems.js` `showProblems` `hasProblem` | a check of a value in the form |
 | choose a file from a grouped list | `tools/gallery-editor/page/file-list.js` `FileChooser` | a select and a list per workspace |
 | drag a handle, or a column to a remembered width | `tools/gallery-editor/page/resizer.js` `bindDrag` `bindResizer` | pointer listeners in a workspace |

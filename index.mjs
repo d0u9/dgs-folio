@@ -8,7 +8,7 @@ import journalExcerpt from './src/lib/journal-excerpt.mjs';
 import { buildConfig } from './src/lib/build-config.mjs';
 import remarkPhotoessayBody from './src/lib/remark-photoessay-body.mjs';
 import remarkWritingBlocks from './src/lib/remark-writing-blocks.mjs';
-import remarkWritingDemos from './src/lib/remark-writing-demos.mjs';
+import remarkWritingDemos, { rehypeDemoNames } from './src/lib/remark-writing-demos.mjs';
 import remarkWritingLinks from './src/lib/remark-writing-links.mjs';
 import { demosOnDevelopmentServer } from './src/lib/demo-server.mjs';
 import sitemap from '@astrojs/sitemap';
@@ -58,14 +58,14 @@ const framework = ({ site, navigation, source }) => ({
 	// contentEditor is dev-only; `astro:server:setup` never runs during a build.
 	integrations: [pagesOfTheFramework(navigation), contentEditor({ navigation }), sitemap({
 		i18n: { defaultLocale: 'en', locales: { en: 'en', zh: 'zh-CN' } },
-		// The archive is deliberately noindex; listing it here would contradict that.
-		filter: (page) => !/\/writing\/archive\/?$/.test(new URL(page).pathname),
+		// These pages are deliberately noindex; listing them here would contradict that.
+		filter: (page) => !/\/writing\/(?:archive|style-guide)\/?$/.test(new URL(page).pathname),
 	})],
 	markdown: {
 		// remarkPhotoessayBody runs while `:::imgcap` is still a directive node, so it has to come
 		// after remarkDirective and before remarkWritingBlocks rewrites the blocks into elements.
 		// remarkWritingDemos comes before it too, because it turns other leaf directives into text.
-		processor: unified({ remarkPlugins: [remarkDirective, remarkPhotoessayBody, remarkWritingDemos, remarkWritingBlocks, remarkWritingLinks], rehypePlugins: [journalExcerpt] }),
+		processor: unified({ remarkPlugins: [remarkDirective, remarkPhotoessayBody, remarkWritingDemos, remarkWritingBlocks, remarkWritingLinks], rehypePlugins: [journalExcerpt, rehypeDemoNames] }),
 	},
 	i18n: {
 		locales: ['en', 'zh'],

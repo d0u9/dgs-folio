@@ -52,9 +52,9 @@ const { lang, pane = false, ...attributes } = Astro.props;
 	   section from the end of the last. The space above a heading belongs to it, so it stays
 	   noticeably larger than the space below. */
 	.essay-body :global(h1) { margin: 3.1em 0 .9em; }
-	/* In-page ToC links land below the sticky site header, with enough space left for the section
+	/* In-page links, to a chapter or an example, land below the sticky site header, with enough space left for the section
 	   title to read as a heading rather than touching the browser edge. */
-	.essay-body :global(h1[id]) { scroll-margin-top: calc(var(--site-header-height, 3.6rem) + 2rem); }
+	.essay-body :global(:is(h1, .essay-demo)[id]) { scroll-margin-top: calc(var(--site-header-height, 3.6rem) + 2rem); }
 	.essay-body :global(h2) { margin: 2.1em 0 .9em; }
 	.essay-body :global(h3) { margin: 1.7em 0 .8em; }
 	.essay-body :global(h4) { margin: 1.5em 0 .75em; }
@@ -81,7 +81,7 @@ const { lang, pane = false, ...attributes } = Astro.props;
 		.essay-body { max-width: 38rem; font-size: clamp(1rem, 1.05vw, 1.0625rem); letter-spacing: .012em; }
 		/* The mobile landing position also clears the Writing toolbar and the collapsed sticky ToC
 		   row that remains beneath it after a chapter is selected. */
-		.essay-body :global(h1[id]) { scroll-margin-top: calc(var(--toolbar-top) + var(--writing-toolbar-min-height, var(--toolbar-min-height)) + 4rem); }
+		.essay-body :global(:is(h1, .essay-demo)[id]) { scroll-margin-top: calc(var(--toolbar-top) + var(--writing-toolbar-min-height, var(--toolbar-min-height)) + 4rem); }
 		.essay-body.is-zh { max-width: 38rem; letter-spacing: .03em; }
 		/* The body type grows at this breakpoint; keep Chinese poems at their desktop size.
 		   Their font family continues to come from the shared poem rule. */

@@ -678,6 +678,12 @@ The blog lists the articles. While it is chosen, the switch of Writing is locked
 below the blog publishes it and changes the home page in one step. Nothing else changes a switch, and nothing is
 written before Save. What is wrong with a setting is shown beside it.
 
+### Author's job and logo
+
+The group `site` always shows the job of the author and the logo in the header, also when the file has neither yet.
+A box that is emptied takes the setting out of the file. The picture has to be in the site's `public/` directory
+first; the Editor does not upload it, and refuses to save the path of a file that is not there.
+
 ### Published sections
 
 Open the site configuration and expand Sections and order. A switch controls whether

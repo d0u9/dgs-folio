@@ -1,10 +1,10 @@
 import { sectionAddress } from './page-address.mjs';
 import siteConfig, { navigation, visibleContacts } from './site-config';
-import { localeTag, textsFor, type Language } from './locale.mjs';
+import { localeTag, type Language } from './locale.mjs';
 
 /**
  * What a page *is*, told to search engines as JSON-LD. Only pages that stand for something --
- * the site itself, an essay, a photograph, the photographer -- declare a schema. Listings and
+ * the site itself, an essay, a photograph, the author -- declare a schema. Listings and
  * tag indexes are navigation, and saying so in JSON-LD adds bytes without adding meaning.
  */
 export type PageSchema =
@@ -30,7 +30,7 @@ export interface SchemaContext {
 type Node = Record<string, unknown>;
 
 /**
- * The photographer, not the site. `site.author` names them explicitly; without it the wordmark's
+ * The author, not the site. `site.author` names them explicitly; without it the wordmark's
  * first half is the closest thing the configuration already holds ("Alice Example" of "Alice Example
  * Photography"), and the site name is the last resort.
  */
@@ -55,7 +55,7 @@ const personNode = (context: SchemaContext) => withoutEmpty({
 	'@id': personIdOf(context),
 	name: authorName,
 	url: navigation.lists('about') ? new URL(sectionAddress('about', 'en'), context.origin).href : context.origin,
-	jobTitle: textsFor(context.lang)('person.jobTitle'),
+	jobTitle: siteConfig.site.jobTitle?.[context.lang],
 	sameAs: navigation.lists('about') && publicProfiles.length > 0 ? publicProfiles : undefined,
 });
 

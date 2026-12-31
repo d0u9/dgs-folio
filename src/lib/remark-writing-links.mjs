@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { basename, dirname, relative, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { frontmatterField } from './frontmatter.mjs';
 import { writingAddress } from './page-address.mjs';
-import { bundleSlug, isInWriting } from './writing-bundle.mjs';
+import { bundleSlug, isInWriting, textLanguage } from './writing-bundle.mjs';
 
 // Essays are drafted in Obsidian, whose relative links point at the file on disk
 // (`../260709-.../zh.md`). Astro ships those straight through to the HTML, where they resolve
@@ -26,7 +26,7 @@ export default function remarkWritingLinks() {
 		const from = file?.path ?? file?.history?.[0];
 		if (!from || !isInWriting(from)) return;
 		const sourceLabel = relative(process.cwd(), resolve(from));
-		const sourceLanguage = basename(from) === 'zh.md' ? 'zh' : 'en';
+		const sourceLanguage = textLanguage(from);
 
 		const rewrite = (node) => {
 			const rawUrl = node.url;
@@ -47,8 +47,7 @@ export default function remarkWritingLinks() {
 
 			// index.md carries no language of its own, so a link to it stays in the language it was
 			// written in; en.md and zh.md name their own.
-			const name = basename(target);
-			const language = name === 'zh.md' ? 'zh' : name === 'en.md' ? 'en' : sourceLanguage;
+			const language = textLanguage(target, sourceLanguage);
 			const route = getBundleRoute(dirname(target), sourceLabel, rawUrl);
 			node.url = `${writingAddress(route, language)}${hash ? `#${hash}` : ''}`;
 		};

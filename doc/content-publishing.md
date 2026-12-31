@@ -829,9 +829,22 @@ something:
 - `src` is the name of the directory, in lowercase letters, numbers and single hyphens.
 - `height` is the height of the frame in pixels. Check it on a phone too.
 
-All three are required. A missing directory or a spelling that would not show the example makes the build fail with the file
+- `#name`, before `src`, is optional. It lets a link in the same text lead to the example:
+  `::demo[…]{#try-focus src="wave" height="420px"}` and `[Back to the example](#try-focus)`. It is written like
+  `src`, and must differ from the names of other examples and headings of the text. An essay with such a link cannot
+  become a WeChat draft, because WeChat has no links within an article.
+
+The caption, `src` and `height` are required. A missing directory or a spelling that would not show the example makes the build fail with the file
 and line. The
 development server finds a file added to `demos/` once the essay is saved again.
+
+An example that shows words can follow the language of the essay. Its frame opens `index.html?lang=en` or
+`index.html?lang=zh`, by the file the text is in, and its script reads that. Opened on its own it has no such value,
+so choose a language for that case:
+
+```js
+const lang = new URLSearchParams(location.search).get('lang') === 'zh' ? 'zh' : 'en';
+```
 
 Hidden files and symbolic links are left out; the others are published as they are, at `/demos/<essay>/<example>/`; both languages can use the same
 one. Refer to them with relative addresses, such as `./style.css`, and keep libraries among them. Of an

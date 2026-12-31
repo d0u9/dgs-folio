@@ -423,6 +423,8 @@ GitHub runs all three after every push and for every pull request, `.github/work
 | The website's two catalogs hold the same texts, each in its own language, and no page writes one itself | `src/lib/locale.test.mjs` |
 | Every page of the website exists in both languages | `src/lib/locale.test.mjs` |
 | Every home page a site can choose is built and shows its content | `scripts/section-build.test.mjs` |
+| The sitemap names no page that asks search engines to ignore it | `scripts/section-build.test.mjs` |
+| The header and the author's job are only what the site's configuration says | `scripts/section-build.test.mjs` |
 | The examples of a published essay are built byte for byte, and none of a draft | `scripts/section-build.test.mjs` |
 | The development server lets the frame of an example reach only the files of examples | `src/lib/remark-writing-demos.test.mjs` |
 | `example/public/_headers` allows an example what its frame does | `src/lib/remark-writing-demos.test.mjs` |

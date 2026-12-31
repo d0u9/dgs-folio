@@ -20,7 +20,7 @@ test('reads the default author when it is needed, and reports a broken site conf
 		await rm(root, { recursive: true, force: true });
 	});
 	for (const directory of ['scripts', 'src/lib', 'content']) await mkdir(path.join(root, directory), { recursive: true });
-	for (const file of ['package.json', 'packages/wechat-publisher', 'scripts/wechat-draft.mjs', 'scripts/locale.mjs', 'scripts/locales', 'scripts/output.mjs', 'src/lib/file-store.mjs', 'src/lib/home-blog.mjs', 'src/lib/home-photography.mjs', 'src/lib/homepage.mjs', 'src/lib/jsonc.mjs', 'src/lib/navigation.mjs', 'src/lib/provenance.mjs', 'src/lib/site-schema.mjs', 'src/lib/texts.mjs', 'src/lib/zoned-time.mjs']) {
+	for (const file of ['package.json', 'packages/wechat-publisher', 'scripts/wechat-draft.mjs', 'scripts/locale.mjs', 'scripts/locales', 'scripts/output.mjs', 'src/lib/file-store.mjs', 'src/lib/home-blog.mjs', 'src/lib/home-photography.mjs', 'src/lib/homepage.mjs', 'src/lib/jsonc.mjs', 'src/lib/navigation.mjs', 'src/lib/provenance.mjs', 'src/lib/site-logo.mjs', 'src/lib/site-schema.mjs', 'src/lib/texts.mjs', 'src/lib/zoned-time.mjs']) {
 		await cp(path.join(repository, file), path.join(root, file), { recursive: true });
 	}
 	await symlink(path.join(repository, 'node_modules'), path.join(root, 'node_modules'));
