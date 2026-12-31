@@ -81,8 +81,8 @@
     },
     // The settings of one homepage stand below its name, and wait there while another is chosen.
     "blog": {
-      // Maximum number of articles on the homepage; the full list is then a page of its own, in the
-      // menu. Without it the homepage lists them all, and there is no other list.
+      // Maximum number of articles on the homepage; the full list is then a page of its own, linked
+      // below them. Without it the homepage lists them all, and there is no other list.
       "recentWriting": 10
     }
   },
