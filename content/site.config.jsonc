@@ -1,6 +1,8 @@
 {
   // Increment only when the configuration structure changes incompatibly.
   "schemaVersion": 1,
+  // Only listed sections are built, and the menu has this order.
+  "navigation": ["projects", "collection", "writing", "journal", "about"],
   "site": {
     "name": "Mock Photography",
     // The name as printed in the header. Two parts so they can be styled apart; drop the second
